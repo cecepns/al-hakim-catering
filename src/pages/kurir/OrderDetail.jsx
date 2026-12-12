@@ -618,6 +618,16 @@ const KurirOrderDetail = () => {
 
           {/* Action Panel */}
           <div className="space-y-6">
+            {order.status === 'diproses' && (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-xl shadow p-5">
+                <h2 className="text-base font-semibold text-yellow-900 mb-1">
+                  Sedang Diproses Dapur
+                </h2>
+                <p className="text-sm text-yellow-800">
+                  Pesanan ini masih diproses oleh tim Dapur. Tombol lanjut proses kirim akan tersedia setelah Dapur menyelesaikan pesanan (status <strong>Siap Kirim</strong>).
+                </p>
+              </div>
+            )}
             {order.status === 'siap-kirim' && (
               <div className="bg-white rounded-xl shadow-lg p-6">
                 <h2 className="text-lg font-semibold text-gray-900 mb-4">Mulai Pengiriman</h2>

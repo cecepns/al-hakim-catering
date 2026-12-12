@@ -149,6 +149,7 @@ const KurirOrders = () => {
 
   const statuses = [
     { value: 'all', label: 'Semua' },
+    { value: 'diproses', label: 'Diproses Dapur' },
     { value: 'siap-kirim', label: 'Siap Kirim' },
     { value: 'dikirim', label: 'Dalam Pengiriman' },
     { value: 'selesai', label: 'Selesai' },

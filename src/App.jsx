@@ -33,6 +33,9 @@ import AdminPurchases from './pages/admin/Purchases';
 import InventoryManagement from './pages/shared/InventoryManagement';
 import PurchaseRequests from './pages/shared/PurchaseRequests';
 import DeliveryEquipment from './pages/shared/DeliveryEquipment';
+import AutoDesign from './pages/shared/AutoDesign';
+import HrmsAdmin from './pages/shared/HrmsAdmin';
+import HrmsEmployee from './pages/shared/HrmsEmployee';
 import RoleDailyChecklist from './pages/shared/RoleDailyChecklist';
 import AdminCart from './pages/admin/Cart';
 
@@ -207,6 +210,22 @@ const AppRoutes = () => {
         element={
           <ProtectedRoute allowedRoles={['admin']}>
             <DeliveryEquipment role="admin" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/auto-design"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AutoDesign role="admin" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" />
           </ProtectedRoute>
         }
       />
@@ -441,6 +460,22 @@ const AppRoutes = () => {
         }
       />
       <Route
+        path="/operasional/auto-design"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <AutoDesign role="operasional" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/operasional/purchase-requests"
         element={
           <ProtectedRoute allowedRoles={['operasional']}>
@@ -499,6 +534,14 @@ const AppRoutes = () => {
         }
       />
       <Route
+        path="/dapur/hrms"
+        element={
+          <ProtectedRoute allowedRoles={['dapur']}>
+            <HrmsEmployee role="dapur" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/dapur/purchase-requests"
         element={
           <ProtectedRoute allowedRoles={['dapur']}>
@@ -553,6 +596,14 @@ const AppRoutes = () => {
         element={
           <ProtectedRoute allowedRoles={['kurir']}>
             <DeliveryEquipment role="kurir" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/kurir/hrms"
+        element={
+          <ProtectedRoute allowedRoles={['kurir']}>
+            <HrmsEmployee role="kurir" />
           </ProtectedRoute>
         }
       />

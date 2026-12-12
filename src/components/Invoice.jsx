@@ -170,7 +170,7 @@ const Invoice = ({ order, items = [], company = {} }) => {
                         </span>
                       )}
                       {item.variant_notes && (
-                        <span className="text-xs text-purple-800 bg-purple-50 px-2 py-0.5 rounded inline-block mt-1">
+                        <span className="text-xs text-red-700 bg-red-50 border border-red-200 font-semibold px-2 py-0.5 rounded inline-block mt-1">
                           Catatan variasi: {item.variant_notes}
                         </span>
                       )}

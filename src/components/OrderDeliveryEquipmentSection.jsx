@@ -189,16 +189,57 @@ const OrderDeliveryEquipmentSection = ({ orderId, mode = 'readonly' }) => {
   };
 
   const handleKurirSetStatus = (eqId, brought, type) => {
-    setKurirDraft((prev) => ({
-      ...prev,
-      [eqId]: {
-        ...(prev[eqId] || { notes: '' }),
-        qty_returned: type === 'returned' ? brought : 0,
-        qty_borrowed: type === 'borrowed' ? brought : 0,
-        checked: true,
-        brought,
-      },
-    }));
+    setKurirDraft((prev) => {
+      const cur = prev[eqId] || { qty_returned: 0, qty_borrowed: 0, notes: '' };
+      const curRet = Number(cur.qty_returned) || 0;
+      const curBor = Number(cur.qty_borrowed) || 0;
+
+      let nextRet = curRet;
+      let nextBor = curBor;
+
+      if (type === 'returned') {
+        if (curRet === brought) {
+          nextRet = 0;
+          nextBor = brought > 0 ? 0 : 0;
+        } else if (curBor === brought && brought > 1) {
+          // Izinkan centang keduanya: sisakan minimal 1 untuk dipinjam
+          nextRet = 1;
+          nextBor = brought - 1;
+        } else {
+          nextRet = brought - curBor;
+          if (nextRet === 0 && brought > 0) {
+            nextRet = brought;
+            nextBor = 0;
+          }
+        }
+      } else {
+        if (curBor === brought) {
+          nextBor = 0;
+          nextRet = 0;
+        } else if (curRet === brought && brought > 1) {
+          // Izinkan centang keduanya: sisakan minimal 1 untuk kembali
+          nextBor = 1;
+          nextRet = brought - 1;
+        } else {
+          nextBor = brought - curRet;
+          if (nextBor === 0 && brought > 0) {
+            nextBor = brought;
+            nextRet = 0;
+          }
+        }
+      }
+
+      return {
+        ...prev,
+        [eqId]: {
+          ...cur,
+          qty_returned: nextRet,
+          qty_borrowed: nextBor,
+          checked: true,
+          brought,
+        },
+      };
+    });
   };
 
   const handleKurirReturnedChange = (eqId, brought, rawVal) => {

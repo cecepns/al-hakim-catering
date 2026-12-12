@@ -8604,6 +8604,915 @@ app.post('/api/role-checklist/:role/:date', authenticateToken, async (req, res) 
   }
 });
 
+// ========================================
+// HRMS MODULE
+// ========================================
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (v) => (v * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getPredicateAndPunishment(score) {
+  if (score >= 90) {
+    return {
+      predicate: 'Sangat Baik',
+      punishment: 'Tidak ada pembinaan khusus',
+      coupons: score >= 100 ? 4 : 3,
+    };
+  }
+  if (score >= 80) {
+    return { predicate: 'Baik', punishment: 'Evaluasi rutin', coupons: 2 };
+  }
+  if (score >= 70) {
+    return { predicate: 'Cukup', punishment: 'Arahan dan evaluasi ringan', coupons: 1 };
+  }
+  if (score >= 60) {
+    return { predicate: 'Kurang', punishment: 'Pembinaan wajib', coupons: 0 };
+  }
+  return {
+    predicate: 'Sangat Kurang',
+    punishment: 'Pembinaan intensif dan evaluasi kelayakan kerja',
+    coupons: 0,
+  };
+}
+
+async function ensureHrmsSchema(pool) {
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS hrms_settings (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      office_lat DECIMAL(10,7) DEFAULT -7.9666204,
+      office_lng DECIMAL(10,7) DEFAULT 112.6326321,
+      radius_meters INT DEFAULT 200,
+      working_days_per_month INT DEFAULT 26,
+      weekend_work_dates TEXT NULL,
+      announcement TEXT NULL,
+      lottery_period INT DEFAULT 1,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_employees (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NULL,
+      name VARCHAR(150) NOT NULL,
+      photo_url VARCHAR(255) NULL,
+      position_division VARCHAR(100) NOT NULL,
+      phone VARCHAR(50) NULL,
+      bank_account VARCHAR(100) NULL,
+      join_date DATE NULL,
+      status ENUM('aktif','nonaktif','cuti') DEFAULT 'aktif',
+      daily_base_salary DECIMAL(15,2) DEFAULT 0,
+      target_work_hours DECIMAL(5,2) DEFAULT 8.00,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_hrms_emp_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_attendances (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      attendance_date DATE NOT NULL,
+      clock_in_time DATETIME NULL,
+      clock_in_photo VARCHAR(255) NULL,
+      clock_in_lat DECIMAL(10,7) NULL,
+      clock_in_lng DECIMAL(10,7) NULL,
+      clock_in_address TEXT NULL,
+      clock_out_time DATETIME NULL,
+      clock_out_photo VARCHAR(255) NULL,
+      clock_out_lat DECIMAL(10,7) NULL,
+      clock_out_lng DECIMAL(10,7) NULL,
+      clock_out_address TEXT NULL,
+      work_minutes INT DEFAULT 0,
+      shortage_minutes INT DEFAULT 0,
+      overtime_minutes INT DEFAULT 0,
+      daily_adjustment_amount DECIMAL(15,2) DEFAULT 0,
+      status ENUM('hadir','terlambat','izin','sakit','cuti','alpha') DEFAULT 'hadir',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_emp_date (employee_id, attendance_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_leaves (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      leave_type ENUM('izin_pribadi','sakit','cuti','lainnya') NOT NULL,
+      start_date DATE NOT NULL,
+      end_date DATE NOT NULL,
+      reason TEXT NOT NULL,
+      attachment_url VARCHAR(255) NULL,
+      status ENUM('pending','approved','rejected') DEFAULT 'pending',
+      reviewed_by INT NULL,
+      reviewed_at DATETIME NULL,
+      review_notes TEXT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_payrolls (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      month INT NOT NULL,
+      year INT NOT NULL,
+      working_days INT DEFAULT 26,
+      present_days INT DEFAULT 0,
+      weekend_absent_days INT DEFAULT 0,
+      base_salary DECIMAL(15,2) DEFAULT 0,
+      overtime_bonus DECIMAL(15,2) DEFAULT 0,
+      shortage_deduction DECIMAL(15,2) DEFAULT 0,
+      absent_deduction DECIMAL(15,2) DEFAULT 0,
+      total_salary DECIMAL(15,2) DEFAULT 0,
+      payment_80_amount DECIMAL(15,2) DEFAULT 0,
+      payment_20_amount DECIMAL(15,2) DEFAULT 0,
+      payment_80_status ENUM('pending','paid') DEFAULT 'pending',
+      payment_80_paid_at DATETIME NULL,
+      payment_20_status ENUM('pending','paid') DEFAULT 'pending',
+      payment_20_paid_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_payroll_emp_period (employee_id, month, year)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_performance_reviews (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      month INT NOT NULL,
+      year INT NOT NULL,
+      attendance_score DECIMAL(4,2) DEFAULT 0,
+      quality_score DECIMAL(4,2) DEFAULT 0,
+      productivity_score DECIMAL(4,2) DEFAULT 0,
+      teamwork_score DECIMAL(4,2) DEFAULT 0,
+      customer_score DECIMAL(4,2) DEFAULT 0,
+      cleanliness_score DECIMAL(4,2) DEFAULT 0,
+      ethics_score DECIMAL(4,2) DEFAULT 0,
+      sop_score DECIMAL(4,2) DEFAULT 0,
+      final_score DECIMAL(5,2) DEFAULT 0,
+      predicate VARCHAR(50) NULL,
+      evaluation TEXT NULL,
+      strengths TEXT NULL,
+      weaknesses TEXT NULL,
+      improvement_target TEXT NULL,
+      punishment_note VARCHAR(255) NULL,
+      coupons_earned INT DEFAULT 0,
+      is_approved TINYINT(1) DEFAULT 0,
+      approved_by INT NULL,
+      approved_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_perf_emp_period (employee_id, month, year)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_disciplinary_actions (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      stage ENUM('teguran_lisan','teguran_tertulis','sp1','sp2','sp3') NOT NULL,
+      action_date DATE NOT NULL,
+      reason TEXT NOT NULL,
+      notes TEXT NULL,
+      attachment_url VARCHAR(255) NULL,
+      created_by INT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_coupons (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      performance_review_id INT NULL,
+      month INT NOT NULL,
+      year INT NOT NULL,
+      coupon_code VARCHAR(50) NOT NULL,
+      period_id INT DEFAULT 1,
+      is_drawn TINYINT(1) DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_lottery_prizes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(150) NOT NULL,
+      description TEXT NULL,
+      is_active TINYINT(1) DEFAULT 1,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS hrms_lottery_winners (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      period_id INT DEFAULT 1,
+      employee_id INT NOT NULL,
+      coupon_id INT NOT NULL,
+      coupon_code VARCHAR(50) NOT NULL,
+      prize_name VARCHAR(150) NOT NULL,
+      drawn_by INT NULL,
+      won_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  ];
+
+  for (const sql of statements) {
+    try {
+      await pool.query(sql);
+    } catch (err) {
+      console.error('HRMS schema error:', err.message);
+    }
+  }
+
+  try {
+    const [settings] = await pool.query('SELECT id FROM hrms_settings LIMIT 1');
+    if (settings.length === 0) {
+      await pool.query(
+        'INSERT INTO hrms_settings (office_lat, office_lng, radius_meters, working_days_per_month, announcement) VALUES (-7.9666204, 112.6326321, 500, 26, ?)',
+        ['Selamat bekerja! Pastikan melakukan absensi masuk dan pulang tepat waktu.']
+      );
+    }
+  } catch (err) {
+    console.error('HRMS default settings error:', err.message);
+  }
+}
+
+ensureHrmsSchema(pool);
+
+  // Settings
+app.get('/api/hrms/settings', authenticateToken, async (req, res) => {
+    try {
+      const [rows] = await pool.query('SELECT * FROM hrms_settings LIMIT 1');
+      res.json(rows[0] || {});
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat pengaturan HRMS' });
+    }
+  });
+app.put('/api/hrms/settings', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const { office_lat, office_lng, radius_meters, working_days_per_month, weekend_work_dates, announcement } = req.body;
+      await pool.query(
+        `UPDATE hrms_settings SET office_lat = ?, office_lng = ?, radius_meters = ?, working_days_per_month = ?, weekend_work_dates = ?, announcement = ? WHERE id = 1`,
+        [office_lat, office_lng, radius_meters || 200, working_days_per_month || 26, weekend_work_dates || null, announcement || null]
+      );
+      const [rows] = await pool.query('SELECT * FROM hrms_settings LIMIT 1');
+      res.json({ message: 'Pengaturan HRMS berhasil disimpan', data: rows[0] });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menyimpan pengaturan HRMS' });
+    }
+  });
+
+  // Employees
+app.get('/api/hrms/employees', authenticateToken, async (req, res) => {
+    try {
+      const [rows] = await pool.query(
+        `SELECT e.*, u.email as user_email, u.role as user_role
+         FROM hrms_employees e
+         LEFT JOIN users u ON e.user_id = u.id
+         ORDER BY e.name ASC`
+      );
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat data karyawan' });
+    }
+  });
+app.get('/api/hrms/my-employee', authenticateToken, async (req, res) => {
+    try {
+      let [rows] = await pool.query('SELECT * FROM hrms_employees WHERE user_id = ? LIMIT 1', [req.user.id]);
+      if (rows.length === 0) {
+        const [users] = await pool.query('SELECT id, name, phone, role FROM users WHERE id = ?', [req.user.id]);
+        if (users.length > 0) {
+          const u = users[0];
+          const [ins] = await pool.query(
+            `INSERT INTO hrms_employees (user_id, name, position_division, phone, join_date, status, daily_base_salary, target_work_hours)
+             VALUES (?, ?, ?, ?, CURDATE(), 'aktif', 100000, 8)`,
+            [u.id, u.name || 'Karyawan', u.role || 'Staff', u.phone || null]
+          );
+          [rows] = await pool.query('SELECT * FROM hrms_employees WHERE id = ?', [ins.insertId]);
+        }
+      }
+      res.json(rows[0] || null);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat profil karyawan' });
+    }
+  });
+app.post('/api/hrms/employees', authenticateToken, authorizeRole('admin', 'operasional'), upload.single('photo'), async (req, res) => {
+    try {
+      const { user_id, name, position_division, phone, bank_account, join_date, status, daily_base_salary, target_work_hours } = req.body;
+      const photoUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      const [ins] = await pool.query(
+        `INSERT INTO hrms_employees (user_id, name, photo_url, position_division, phone, bank_account, join_date, status, daily_base_salary, target_work_hours)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [user_id || null, name, photoUrl, position_division, phone || null, bank_account || null, join_date || null, status || 'aktif', daily_base_salary || 0, target_work_hours || 8]
+      );
+      const [rows] = await pool.query('SELECT * FROM hrms_employees WHERE id = ?', [ins.insertId]);
+      res.status(201).json(rows[0]);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menambah karyawan' });
+    }
+  });
+app.put('/api/hrms/employees/:id', authenticateToken, authorizeRole('admin', 'operasional'), upload.single('photo'), async (req, res) => {
+    try {
+      const { user_id, name, position_division, phone, bank_account, join_date, status, daily_base_salary, target_work_hours } = req.body;
+      const [existing] = await pool.query('SELECT photo_url FROM hrms_employees WHERE id = ?', [req.params.id]);
+      if (existing.length === 0) return res.status(404).json({ message: 'Karyawan tidak ditemukan' });
+      const photoUrl = req.file ? `/uploads/${req.file.filename}` : existing[0].photo_url;
+      await pool.query(
+        `UPDATE hrms_employees SET user_id = ?, name = ?, photo_url = ?, position_division = ?, phone = ?, bank_account = ?, join_date = ?, status = ?, daily_base_salary = ?, target_work_hours = ? WHERE id = ?`,
+        [user_id || null, name, photoUrl, position_division, phone || null, bank_account || null, join_date || null, status || 'aktif', daily_base_salary || 0, target_work_hours || 8, req.params.id]
+      );
+      const [rows] = await pool.query('SELECT * FROM hrms_employees WHERE id = ?', [req.params.id]);
+      res.json(rows[0]);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memperbarui karyawan' });
+    }
+  });
+app.delete('/api/hrms/employees/:id', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      await pool.query('DELETE FROM hrms_employees WHERE id = ?', [req.params.id]);
+      res.json({ message: 'Karyawan dihapus' });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menghapus karyawan' });
+    }
+  });
+
+  // Attendance Clock In / Out
+app.post('/api/hrms/attendance/clock-in', authenticateToken, upload.single('photo'), async (req, res) => {
+    try {
+      const { employee_id, lat, lng, address } = req.body;
+      const [emps] = await pool.query('SELECT * FROM hrms_employees WHERE id = ?', [employee_id]);
+      if (emps.length === 0) return res.status(404).json({ message: 'Karyawan tidak ditemukan' });
+
+      const [settingsRows] = await pool.query('SELECT * FROM hrms_settings LIMIT 1');
+      const settings = settingsRows[0];
+      if (settings && settings.office_lat && settings.office_lng && lat && lng) {
+        const dist = haversineMeters(Number(settings.office_lat), Number(settings.office_lng), Number(lat), Number(lng));
+        if (dist > Number(settings.radius_meters || 200)) {
+          return res.status(400).json({
+            message: `Lokasi Anda di luar radius absensi (${Math.round(dist)}m > batas ${settings.radius_meters}m)`,
+          });
+        }
+      }
+
+      const photoUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      await pool.query(
+        `INSERT INTO hrms_attendances (employee_id, attendance_date, clock_in_time, clock_in_photo, clock_in_lat, clock_in_lng, clock_in_address, status)
+         VALUES (?, CURDATE(), NOW(), ?, ?, ?, ?, 'hadir')
+         ON DUPLICATE KEY UPDATE clock_in_time = COALESCE(clock_in_time, NOW()), clock_in_photo = COALESCE(clock_in_photo, VALUES(clock_in_photo)), clock_in_lat = VALUES(clock_in_lat), clock_in_lng = VALUES(clock_in_lng), clock_in_address = VALUES(clock_in_address)`,
+        [employee_id, photoUrl, lat || null, lng || null, address || null]
+      );
+      res.json({ message: 'Absen masuk berhasil dicatat' });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ message: 'Gagal mencatat absen masuk' });
+    }
+  });
+app.post('/api/hrms/attendance/clock-out', authenticateToken, upload.single('photo'), async (req, res) => {
+    try {
+      const { employee_id, lat, lng, address } = req.body;
+      const [emps] = await pool.query('SELECT * FROM hrms_employees WHERE id = ?', [employee_id]);
+      if (emps.length === 0) return res.status(404).json({ message: 'Karyawan tidak ditemukan' });
+      const emp = emps[0];
+
+      const [atts] = await pool.query('SELECT * FROM hrms_attendances WHERE employee_id = ? AND attendance_date = CURDATE()', [employee_id]);
+      if (atts.length === 0 || !atts[0].clock_in_time) {
+        return res.status(400).json({ message: 'Anda belum melakukan absen masuk hari ini' });
+      }
+
+      const clockIn = new Date(atts[0].clock_in_time);
+      const clockOut = new Date();
+      const workMinutes = Math.max(0, Math.round((clockOut.getTime() - clockIn.getTime()) / 60000));
+      const targetMinutes = Math.round((Number(emp.target_work_hours) || 8) * 60);
+      const diffMinutes = workMinutes - targetMinutes;
+      const shortageMinutes = diffMinutes < 0 ? Math.abs(diffMinutes) : 0;
+      const overtimeMinutes = diffMinutes > 0 ? diffMinutes : 0;
+
+      // Proporsional per menit: ±10% gaji harian per 60 menit
+      const dailySalary = Number(emp.daily_base_salary) || 0;
+      const adjustment =
+        overtimeMinutes > 0
+          ? Math.round((overtimeMinutes / 60) * 0.1 * dailySalary)
+          : -Math.round((shortageMinutes / 60) * 0.1 * dailySalary);
+
+      const photoUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      await pool.query(
+        `UPDATE hrms_attendances
+         SET clock_out_time = NOW(), clock_out_photo = ?, clock_out_lat = ?, clock_out_lng = ?, clock_out_address = ?,
+             work_minutes = ?, shortage_minutes = ?, overtime_minutes = ?, daily_adjustment_amount = ?
+         WHERE id = ?`,
+        [photoUrl, lat || null, lng || null, address || null, workMinutes, shortageMinutes, overtimeMinutes, adjustment, atts[0].id]
+      );
+      res.json({ message: 'Absen pulang berhasil dicatat', work_minutes: workMinutes, shortage_minutes: shortageMinutes, overtime_minutes: overtimeMinutes, daily_adjustment_amount: adjustment });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ message: 'Gagal mencatat absen pulang' });
+    }
+  });
+app.get('/api/hrms/attendance', authenticateToken, async (req, res) => {
+    try {
+      const { employee_id, month, year, date } = req.query;
+      let query = `
+        SELECT a.*, e.name as employee_name, e.position_division, e.target_work_hours, e.daily_base_salary
+        FROM hrms_attendances a
+        JOIN hrms_employees e ON a.employee_id = e.id
+        WHERE 1=1
+      `;
+      const params = [];
+      if (employee_id) {
+        query += ' AND a.employee_id = ?';
+        params.push(employee_id);
+      }
+      if (date) {
+        query += ' AND a.attendance_date = ?';
+        params.push(date);
+      } else if (month && year) {
+        query += ' AND MONTH(a.attendance_date) = ? AND YEAR(a.attendance_date) = ?';
+        params.push(month, year);
+      }
+      query += ' ORDER BY a.attendance_date DESC, a.clock_in_time DESC';
+      const [rows] = await pool.query(query, params);
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat riwayat absensi' });
+    }
+  });
+
+  // Leaves
+app.get('/api/hrms/leaves', authenticateToken, async (req, res) => {
+    try {
+      const { employee_id, status } = req.query;
+      let query = `
+        SELECT l.*, e.name as employee_name, e.position_division
+        FROM hrms_leaves l
+        JOIN hrms_employees e ON l.employee_id = e.id
+        WHERE 1=1
+      `;
+      const params = [];
+      if (employee_id) {
+        query += ' AND l.employee_id = ?';
+        params.push(employee_id);
+      }
+      if (status) {
+        query += ' AND l.status = ?';
+        params.push(status);
+      }
+      query += ' ORDER BY l.created_at DESC';
+      const [rows] = await pool.query(query, params);
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat pengajuan izin' });
+    }
+  });
+app.post('/api/hrms/leaves', authenticateToken, upload.single('attachment'), async (req, res) => {
+    try {
+      const { employee_id, leave_type, start_date, end_date, reason } = req.body;
+      const attachmentUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      const [ins] = await pool.query(
+        `INSERT INTO hrms_leaves (employee_id, leave_type, start_date, end_date, reason, attachment_url)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [employee_id, leave_type, start_date, end_date || start_date, reason, attachmentUrl]
+      );
+      res.status(201).json({ id: ins.insertId, message: 'Pengajuan izin berhasil dikirim' });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal mengirim pengajuan izin' });
+    }
+  });
+app.put('/api/hrms/leaves/:id/review', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const { status, review_notes } = req.body;
+      await pool.query(
+        'UPDATE hrms_leaves SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_notes = ? WHERE id = ?',
+        [status, req.user.id, review_notes || null, req.params.id]
+      );
+      res.json({ message: `Pengajuan izin ${status === 'approved' ? 'disetujui' : 'ditolak'}` });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memproses pengajuan izin' });
+    }
+  });
+
+  // Payroll
+app.get('/api/hrms/payroll', authenticateToken, async (req, res) => {
+    try {
+      const { month, year, employee_id } = req.query;
+      let query = `
+        SELECT p.*, e.name as employee_name, e.position_division, e.bank_account, e.daily_base_salary
+        FROM hrms_payrolls p
+        JOIN hrms_employees e ON p.employee_id = e.id
+        WHERE 1=1
+      `;
+      const params = [];
+      if (month && year) {
+        query += ' AND p.month = ? AND p.year = ?';
+        params.push(month, year);
+      }
+      if (employee_id) {
+        query += ' AND p.employee_id = ?';
+        params.push(employee_id);
+      }
+      query += ' ORDER BY p.year DESC, p.month DESC, e.name ASC';
+      const [rows] = await pool.query(query, params);
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat data penggajian' });
+    }
+  });
+app.post('/api/hrms/payroll/generate', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const month = parseInt(req.body.month, 10) || new Date().getMonth() + 1;
+      const year = parseInt(req.body.year, 10) || new Date().getFullYear();
+
+      const [settingsRows] = await pool.query('SELECT * FROM hrms_settings LIMIT 1');
+      const settings = settingsRows[0] || {};
+      const workingDays = Number(settings.working_days_per_month) || 26;
+      const weekendWorkDates = (settings.weekend_work_dates || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const [employees] = await pool.query("SELECT * FROM hrms_employees WHERE status = 'aktif'");
+
+      for (const emp of employees) {
+        const dailySalary = Number(emp.daily_base_salary) || 0;
+        const [atts] = await pool.query(
+          'SELECT * FROM hrms_attendances WHERE employee_id = ? AND MONTH(attendance_date) = ? AND YEAR(attendance_date) = ?',
+          [emp.id, month, year]
+        );
+        const [approvedLeaves] = await pool.query(
+          "SELECT * FROM hrms_leaves WHERE employee_id = ? AND status = 'approved' AND ((MONTH(start_date) = ? AND YEAR(start_date) = ?) OR (MONTH(end_date) = ? AND YEAR(end_date) = ?))",
+          [emp.id, month, year, month, year]
+        );
+
+        const presentDates = new Set(atts.map((a) => new Date(a.attendance_date).toISOString().slice(0, 10)));
+        const presentDays = presentDates.size;
+
+        // Hitung lembur & kekurangan jam dari absensi
+        let overtimeBonus = 0;
+        let shortageDeduction = 0;
+        atts.forEach((a) => {
+          const adj = Number(a.daily_adjustment_amount) || 0;
+          if (adj > 0) overtimeBonus += adj;
+          if (adj < 0) shortageDeduction += Math.abs(adj);
+        });
+
+        // Hitung ketidakhadiran weekend kerja (potongan 2 hari gaji, tanpa potongan ganda)
+        let weekendAbsentDays = 0;
+        weekendWorkDates.forEach((wd) => {
+          const d = new Date(wd);
+          if (d.getMonth() + 1 === month && d.getFullYear() === year) {
+            const onLeave = approvedLeaves.some((l) => wd >= l.start_date.toISOString?.().slice(0, 10) && wd <= l.end_date.toISOString?.().slice(0, 10));
+            if (!presentDates.has(wd) && !onLeave) {
+              weekendAbsentDays += 1;
+            }
+          }
+        });
+
+        const baseSalary = dailySalary * workingDays;
+        const dayDiff = presentDays - workingDays;
+        // Jika kelebihan hari kerja -> bonus harian; jika kurang -> potongan harian (kecuali sudah kena potongan weekend)
+        const extraDayBonus = dayDiff > 0 ? dayDiff * dailySalary : 0;
+        const normalAbsentDays = dayDiff < 0 ? Math.max(0, Math.abs(dayDiff) - weekendAbsentDays) : 0;
+        const absentDeduction = weekendAbsentDays * 2 * dailySalary + normalAbsentDays * dailySalary;
+
+        const gajiTambahan = overtimeBonus + extraDayBonus;
+        const totalPotongan = shortageDeduction + absentDeduction;
+        const totalSalary = Math.max(0, baseSalary + gajiTambahan - totalPotongan);
+        const pay80 = Math.round(totalSalary * 0.8);
+        const pay20 = totalSalary - pay80;
+
+        await pool.query(
+          `INSERT INTO hrms_payrolls (employee_id, month, year, working_days, present_days, weekend_absent_days, base_salary, overtime_bonus, shortage_deduction, absent_deduction, total_salary, payment_80_amount, payment_20_amount)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE working_days = VALUES(working_days), present_days = VALUES(present_days), weekend_absent_days = VALUES(weekend_absent_days),
+             base_salary = VALUES(base_salary), overtime_bonus = VALUES(overtime_bonus), shortage_deduction = VALUES(shortage_deduction),
+             absent_deduction = VALUES(absent_deduction), total_salary = VALUES(total_salary), payment_80_amount = VALUES(payment_80_amount), payment_20_amount = VALUES(payment_20_amount)`,
+          [emp.id, month, year, workingDays, presentDays, weekendAbsentDays, baseSalary, gajiTambahan, shortageDeduction, absentDeduction, totalSalary, pay80, pay20]
+        );
+      }
+
+      res.json({ message: `Penggajian periode ${month}/${year} berhasil digenerate` });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ message: 'Gagal generate penggajian' });
+    }
+  });
+app.put('/api/hrms/payroll/:id/pay', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const { phase } = req.body; // '80' | '20'
+      if (phase === '80') {
+        await pool.query("UPDATE hrms_payrolls SET payment_80_status = 'paid', payment_80_paid_at = NOW() WHERE id = ?", [req.params.id]);
+      } else {
+        await pool.query("UPDATE hrms_payrolls SET payment_20_status = 'paid', payment_20_paid_at = NOW() WHERE id = ?", [req.params.id]);
+      }
+      res.json({ message: `Pembayaran ${phase}% berhasil ditandai lunas` });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memperbarui status pembayaran gaji' });
+    }
+  });
+
+  // Performance Reviews
+app.get('/api/hrms/performance', authenticateToken, async (req, res) => {
+    try {
+      const { employee_id, month, year } = req.query;
+      let query = `
+        SELECT pr.*, e.name as employee_name, e.position_division, e.photo_url
+        FROM hrms_performance_reviews pr
+        JOIN hrms_employees e ON pr.employee_id = e.id
+        WHERE 1=1
+      `;
+      const params = [];
+      if (employee_id) {
+        query += ' AND pr.employee_id = ?';
+        params.push(employee_id);
+      }
+      if (month && year) {
+        query += ' AND pr.month = ? AND pr.year = ?';
+        params.push(month, year);
+      }
+      query += ' ORDER BY pr.year DESC, pr.month DESC, pr.final_score DESC';
+      const [rows] = await pool.query(query, params);
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat penilaian kinerja' });
+    }
+  });
+app.post('/api/hrms/performance', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const {
+        employee_id, month, year,
+        attendance_score, quality_score, productivity_score, teamwork_score,
+        customer_score, cleanliness_score, ethics_score, sop_score,
+        evaluation, strengths, weaknesses, improvement_target,
+      } = req.body;
+
+      // Bobot: Kehadiran 20%, Kualitas 15%, Produktivitas 20%, Kerja Tim 10%, Kepuasan 10%, Kebersihan 10%, Sikap 10%, SOP 5%
+      const finalScore = Number(
+        (
+          ((Number(attendance_score) || 0) / 5) * 20 +
+          ((Number(quality_score) || 0) / 5) * 15 +
+          ((Number(productivity_score) || 0) / 5) * 20 +
+          ((Number(teamwork_score) || 0) / 5) * 10 +
+          ((Number(customer_score) || 0) / 5) * 10 +
+          ((Number(cleanliness_score) || 0) / 5) * 10 +
+          ((Number(ethics_score) || 0) / 5) * 10 +
+          ((Number(sop_score) || 0) / 5) * 5
+        ).toFixed(2)
+      );
+
+      const { predicate, punishment, coupons } = getPredicateAndPunishment(finalScore);
+
+      await pool.query(
+        `INSERT INTO hrms_performance_reviews
+         (employee_id, month, year, attendance_score, quality_score, productivity_score, teamwork_score, customer_score, cleanliness_score, ethics_score, sop_score, final_score, predicate, evaluation, strengths, weaknesses, improvement_target, punishment_note, coupons_earned)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE
+           attendance_score = VALUES(attendance_score), quality_score = VALUES(quality_score), productivity_score = VALUES(productivity_score),
+           teamwork_score = VALUES(teamwork_score), customer_score = VALUES(customer_score), cleanliness_score = VALUES(cleanliness_score),
+           ethics_score = VALUES(ethics_score), sop_score = VALUES(sop_score), final_score = VALUES(final_score),
+           predicate = VALUES(predicate), evaluation = VALUES(evaluation), strengths = VALUES(strengths),
+           weaknesses = VALUES(weaknesses), improvement_target = VALUES(improvement_target),
+           punishment_note = VALUES(punishment_note), coupons_earned = VALUES(coupons_earned)`,
+        [
+          employee_id, month, year,
+          attendance_score, quality_score, productivity_score, teamwork_score,
+          customer_score, cleanliness_score, ethics_score, sop_score,
+          finalScore, predicate, evaluation || null, strengths || null, weaknesses || null, improvement_target || null, punishment, coupons,
+        ]
+      );
+
+      // Cek otomatis 3x nilai < 70 dalam 6 bulan terakhir
+      const [lowRows] = await pool.query(
+        `SELECT COUNT(*) as total FROM hrms_performance_reviews
+         WHERE employee_id = ? AND final_score < 70 AND created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)`,
+        [employee_id]
+      );
+      const lowCount = Number(lowRows[0]?.total || 0);
+
+      res.json({
+        message: 'Penilaian kinerja berhasil disimpan',
+        final_score: finalScore,
+        predicate,
+        coupons_earned: coupons,
+        low_score_warning: lowCount >= 3,
+        low_score_count_6m: lowCount,
+      });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ message: 'Gagal menyimpan penilaian kinerja' });
+    }
+  });
+app.put('/api/hrms/performance/:id/approve', authenticateToken, authorizeRole('admin'), async (req, res) => {
+    try {
+      const [rows] = await pool.query('SELECT * FROM hrms_performance_reviews WHERE id = ?', [req.params.id]);
+      if (rows.length === 0) return res.status(404).json({ message: 'Penilaian tidak ditemukan' });
+      const pr = rows[0];
+      if (pr.is_approved) return res.json({ message: 'Penilaian sudah disahkan sebelumnya' });
+
+      const [settingsRows] = await pool.query('SELECT lottery_period FROM hrms_settings LIMIT 1');
+      const periodId = settingsRows[0]?.lottery_period || 1;
+
+      await pool.query('UPDATE hrms_performance_reviews SET is_approved = 1, approved_by = ?, approved_at = NOW() WHERE id = ?', [req.user.id, pr.id]);
+
+      const couponsCount = Number(pr.coupons_earned) || 0;
+      for (let i = 1; i <= couponsCount; i++) {
+        const code = `KPN-${pr.year}${String(pr.month).padStart(2, '0')}-${pr.employee_id}-${i}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        await pool.query(
+          'INSERT INTO hrms_coupons (employee_id, performance_review_id, month, year, coupon_code, period_id) VALUES (?, ?, ?, ?, ?, ?)',
+          [pr.employee_id, pr.id, pr.month, pr.year, code, periodId]
+        );
+      }
+
+      res.json({ message: `Penilaian disahkan & ${couponsCount} kupon undian diterbitkan` });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal mengesahkan penilaian' });
+    }
+  });
+
+  // Disciplinary Actions
+app.get('/api/hrms/disciplinary', authenticateToken, async (req, res) => {
+    try {
+      const { employee_id } = req.query;
+      let query = `
+        SELECT d.*, e.name as employee_name, e.position_division
+        FROM hrms_disciplinary_actions d
+        JOIN hrms_employees e ON d.employee_id = e.id
+        WHERE 1=1
+      `;
+      const params = [];
+      if (employee_id) {
+        query += ' AND d.employee_id = ?';
+        params.push(employee_id);
+      }
+      query += ' ORDER BY d.action_date DESC, d.created_at DESC';
+      const [rows] = await pool.query(query, params);
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat riwayat pembinaan' });
+    }
+  });
+app.post('/api/hrms/disciplinary', authenticateToken, authorizeRole('admin', 'operasional'), upload.single('attachment'), async (req, res) => {
+    try {
+      const { employee_id, stage, action_date, reason, notes } = req.body;
+      const attachmentUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      await pool.query(
+        'INSERT INTO hrms_disciplinary_actions (employee_id, stage, action_date, reason, notes, attachment_url, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [employee_id, stage, action_date || new Date().toISOString().slice(0, 10), reason, notes || null, attachmentUrl, req.user.id]
+      );
+      res.status(201).json({ message: 'Catatan teguran/SP berhasil disimpan' });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menyimpan catatan teguran/SP' });
+    }
+  });
+
+  // Employee History
+app.get('/api/hrms/employees/:id/history', authenticateToken, async (req, res) => {
+    try {
+      const empId = req.params.id;
+      const [reviews] = await pool.query(
+        'SELECT * FROM hrms_performance_reviews WHERE employee_id = ? ORDER BY year DESC, month DESC LIMIT 6',
+        [empId]
+      );
+      const [coupons] = await pool.query('SELECT * FROM hrms_coupons WHERE employee_id = ? ORDER BY created_at DESC', [empId]);
+      const [winners] = await pool.query('SELECT * FROM hrms_lottery_winners WHERE employee_id = ? ORDER BY won_at DESC', [empId]);
+      const [disciplinary] = await pool.query('SELECT * FROM hrms_disciplinary_actions WHERE employee_id = ? ORDER BY action_date DESC', [empId]);
+
+      const lowCount = reviews.filter((r) => Number(r.final_score) < 70).length;
+      res.json({
+        reviews,
+        low_score_count_6m: lowCount,
+        evaluation_warning: lowCount >= 3,
+        coupons,
+        prizes_won: winners,
+        disciplinary,
+      });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat riwayat karyawan' });
+    }
+  });
+
+  // Coupons, Prizes, Lottery & Leaderboard
+app.get('/api/hrms/coupons', authenticateToken, async (req, res) => {
+    try {
+      const [settingsRows] = await pool.query('SELECT lottery_period FROM hrms_settings LIMIT 1');
+      const periodId = settingsRows[0]?.lottery_period || 1;
+      const [rows] = await pool.query(
+        `SELECT c.*, e.name as employee_name, e.position_division, e.photo_url
+         FROM hrms_coupons c
+         JOIN hrms_employees e ON c.employee_id = e.id
+         WHERE c.period_id = ? AND c.is_drawn = 0
+         ORDER BY c.created_at DESC`,
+        [periodId]
+      );
+      res.json({ period_id: periodId, coupons: rows });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat kupon undian' });
+    }
+  });
+app.get('/api/hrms/prizes', authenticateToken, async (req, res) => {
+    try {
+      const [rows] = await pool.query('SELECT * FROM hrms_lottery_prizes ORDER BY id DESC');
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat daftar hadiah' });
+    }
+  });
+app.post('/api/hrms/prizes', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const { name, description } = req.body;
+      await pool.query('INSERT INTO hrms_lottery_prizes (name, description) VALUES (?, ?)', [name, description || null]);
+      res.status(201).json({ message: 'Hadiah berhasil ditambahkan' });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menambah hadiah' });
+    }
+  });
+app.delete('/api/hrms/prizes/:id', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      await pool.query('DELETE FROM hrms_lottery_prizes WHERE id = ?', [req.params.id]);
+      res.json({ message: 'Hadiah dihapus' });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menghapus hadiah' });
+    }
+  });
+app.post('/api/hrms/lottery/draw', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
+    try {
+      const { coupon_id, prize_name } = req.body;
+      const [coupons] = await pool.query(
+        'SELECT c.*, e.name as employee_name FROM hrms_coupons c JOIN hrms_employees e ON c.employee_id = e.id WHERE c.id = ? AND c.is_drawn = 0',
+        [coupon_id]
+      );
+      if (coupons.length === 0) return res.status(400).json({ message: 'Kupon tidak valid atau sudah diundi' });
+      const c = coupons[0];
+      await pool.query('UPDATE hrms_coupons SET is_drawn = 1 WHERE id = ?', [c.id]);
+      await pool.query(
+        'INSERT INTO hrms_lottery_winners (period_id, employee_id, coupon_id, coupon_code, prize_name, drawn_by) VALUES (?, ?, ?, ?, ?, ?)',
+        [c.period_id, c.employee_id, c.id, c.coupon_code, prize_name || 'Hadiah Utama', req.user.id]
+      );
+      res.json({ message: `Selamat! ${c.employee_name} memenangkan ${prize_name || 'Hadiah Utama'}`, winner: c });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal menyimpan pemenang undian' });
+    }
+  });
+app.post('/api/hrms/lottery/reset', authenticateToken, authorizeRole('admin'), async (req, res) => {
+    try {
+      await pool.query('UPDATE hrms_settings SET lottery_period = lottery_period + 1 WHERE id = 1');
+      res.json({ message: 'Periode undian berhasil direset oleh Admin' });
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal mereset periode undian' });
+    }
+  });
+app.get('/api/hrms/lottery/winners', authenticateToken, async (req, res) => {
+    try {
+      const [rows] = await pool.query(
+        `SELECT w.*, e.name as employee_name, e.position_division, e.photo_url
+         FROM hrms_lottery_winners w
+         JOIN hrms_employees e ON w.employee_id = e.id
+         ORDER BY w.won_at DESC`
+      );
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat riwayat pemenang' });
+    }
+  });
+app.get('/api/hrms/leaderboard', authenticateToken, async (req, res) => {
+    try {
+      const [rows] = await pool.query(
+        `SELECT e.id, e.name, e.photo_url, e.position_division,
+                COALESCE((SELECT pr.final_score FROM hrms_performance_reviews pr WHERE pr.employee_id = e.id ORDER BY pr.year DESC, pr.month DESC LIMIT 1), 0) as last_score,
+                COALESCE((SELECT pr.predicate FROM hrms_performance_reviews pr WHERE pr.employee_id = e.id ORDER BY pr.year DESC, pr.month DESC LIMIT 1), '-') as last_predicate,
+                COALESCE((SELECT pr.attendance_score FROM hrms_performance_reviews pr WHERE pr.employee_id = e.id ORDER BY pr.year DESC, pr.month DESC LIMIT 1), 0) as attendance_score,
+                COALESCE((SELECT pr.productivity_score FROM hrms_performance_reviews pr WHERE pr.employee_id = e.id ORDER BY pr.year DESC, pr.month DESC LIMIT 1), 0) as productivity_score,
+                COALESCE((SELECT COUNT(*) FROM hrms_coupons c WHERE c.employee_id = e.id AND c.is_drawn = 0), 0) as total_coupons,
+                COALESCE((SELECT ROUND(SUM(a.work_minutes) / 60, 1) FROM hrms_attendances a WHERE a.employee_id = e.id AND MONTH(a.attendance_date) = MONTH(CURDATE()) AND YEAR(a.attendance_date) = YEAR(CURDATE())), 0) as total_work_hours
+         FROM hrms_employees e
+         WHERE e.status = 'aktif'
+         ORDER BY last_score DESC, total_coupons DESC`
+      );
+      res.json(rows);
+    } catch (e) {
+      res.status(500).json({ message: 'Gagal memuat leaderboard' });
+    }
+  });
+
+  // Dashboard Summary
+app.get('/api/hrms/dashboard', authenticateToken, async (req, res) => {
+    try {
+      const [empCount] = await pool.query("SELECT COUNT(*) as total FROM hrms_employees WHERE status = 'aktif'");
+      const [todayAtt] = await pool.query('SELECT COUNT(*) as total, SUM(CASE WHEN clock_out_time IS NULL THEN 1 ELSE 0 END) as working FROM hrms_attendances WHERE attendance_date = CURDATE()');
+      const [monthHours] = await pool.query('SELECT COALESCE(ROUND(SUM(work_minutes) / 60, 1), 0) as hours FROM hrms_attendances WHERE MONTH(attendance_date) = MONTH(CURDATE()) AND YEAR(attendance_date) = YEAR(CURDATE())');
+      const [pendingLeaves] = await pool.query("SELECT COUNT(*) as total FROM hrms_leaves WHERE status = 'pending'");
+      const [payrollStats] = await pool.query(
+        `SELECT COALESCE(SUM(CASE WHEN payment_80_status = 'paid' THEN payment_80_amount ELSE 0 END) + SUM(CASE WHEN payment_20_status = 'paid' THEN payment_20_amount ELSE 0 END), 0) as paid_total,
+                COALESCE(SUM(CASE WHEN payment_80_status = 'pending' THEN payment_80_amount ELSE 0 END) + SUM(CASE WHEN payment_20_status = 'pending' THEN payment_20_amount ELSE 0 END), 0) as unpaid_total
+         FROM hrms_payrolls`
+      );
+      const [avgPerf] = await pool.query('SELECT COALESCE(ROUND(AVG(final_score), 1), 0) as avg_score FROM hrms_performance_reviews');
+      const [couponCount] = await pool.query('SELECT COUNT(*) as total FROM hrms_coupons WHERE is_drawn = 0');
+      const [settingsRows] = await pool.query('SELECT announcement FROM hrms_settings LIMIT 1');
+
+      const totalActive = Number(empCount[0]?.total || 0);
+      const presentToday = Number(todayAtt[0]?.total || 0);
+
+      res.json({
+        total_active_employees: totalActive,
+        present_today: presentToday,
+        not_clocked_in_today: Math.max(0, totalActive - presentToday),
+        currently_working: Number(todayAtt[0]?.working || 0),
+        total_work_hours_month: Number(monthHours[0]?.hours || 0),
+        pending_leaves: Number(pendingLeaves[0]?.total || 0),
+        payroll_paid_total: Number(payrollStats[0]?.paid_total || 0),
+        payroll_unpaid_total: Number(payrollStats[0]?.unpaid_total || 0),
+        avg_performance_score: Number(avgPerf[0]?.avg_score || 0),
+        active_coupons: Number(couponCount[0]?.total || 0),
+        announcement: settingsRows[0]?.announcement || '',
+      });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ message: 'Gagal memuat dashboard HRMS' });
+    }
+  });
+
 module.exports = app;
 
 

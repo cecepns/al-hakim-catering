@@ -321,5 +321,45 @@ export const roleChecklistAPI = {
   save: (role, date, data) => api.post(`/role-checklist/${role}/${date}`, data),
 };
 
+export const hrmsAPI = {
+  getSettings: () => api.get('/hrms/settings'),
+  updateSettings: (data) => api.put('/hrms/settings', data),
+  getDashboard: () => api.get('/hrms/dashboard'),
+  getEmployees: () => api.get('/hrms/employees'),
+  getMyEmployee: () => api.get('/hrms/my-employee'),
+  createEmployee: (data) =>
+    api.post('/hrms/employees', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  updateEmployee: (id, data) =>
+    api.put(`/hrms/employees/${id}`, data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  deleteEmployee: (id) => api.delete(`/hrms/employees/${id}`),
+  getEmployeeHistory: (id) => api.get(`/hrms/employees/${id}/history`),
+  clockIn: (data) =>
+    api.post('/hrms/attendance/clock-in', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  clockOut: (data) =>
+    api.post('/hrms/attendance/clock-out', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  getAttendance: (params) => api.get('/hrms/attendance', { params }),
+  getLeaves: (params) => api.get('/hrms/leaves', { params }),
+  createLeave: (data) =>
+    api.post('/hrms/leaves', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  reviewLeave: (id, data) => api.put(`/hrms/leaves/${id}/review`, data),
+  getPayroll: (params) => api.get('/hrms/payroll', { params }),
+  generatePayroll: (data) => api.post('/hrms/payroll/generate', data),
+  payPayroll: (id, phase) => api.put(`/hrms/payroll/${id}/pay`, { phase }),
+  getPerformance: (params) => api.get('/hrms/performance', { params }),
+  savePerformance: (data) => api.post('/hrms/performance', data),
+  approvePerformance: (id) => api.put(`/hrms/performance/${id}/approve`),
+  getDisciplinary: (params) => api.get('/hrms/disciplinary', { params }),
+  createDisciplinary: (data) =>
+    api.post('/hrms/disciplinary', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  getCoupons: () => api.get('/hrms/coupons'),
+  getPrizes: () => api.get('/hrms/prizes'),
+  createPrize: (data) => api.post('/hrms/prizes', data),
+  deletePrize: (id) => api.delete(`/hrms/prizes/${id}`),
+  drawLottery: (data) => api.post('/hrms/lottery/draw', data),
+  resetLottery: () => api.post('/hrms/lottery/reset'),
+  getWinners: () => api.get('/hrms/lottery/winners'),
+  getLeaderboard: () => api.get('/hrms/leaderboard'),
+};
+
 export default api;
 

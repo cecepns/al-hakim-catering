@@ -1,0 +1,323 @@
+import { useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
+import { Camera, MapPin, Clock, FileText, DollarSign, Award, Trophy, Megaphone } from 'lucide-react';
+import DashboardLayout from '../../components/DashboardLayout';
+import { useAuth } from '../../context/AuthContext';
+import { hrmsAPI } from '../../utils/api';
+import { formatRupiah } from '../../utils/formatHelper';
+
+const HrmsEmployee = ({ role: propRole }) => {
+  const { user } = useAuth();
+  const effectiveRole = propRole || user?.role || 'dapur';
+
+  const [emp, setEmp] = useState(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [attendances, setAttendances] = useState([]);
+  const [leaves, setLeaves] = useState([]);
+  const [payrolls, setPayrolls] = useState([]);
+  const [performances, setPerformances] = useState([]);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [myCouponsCount, setMyCouponsCount] = useState(0);
+
+  const [photo, setPhoto] = useState(null);
+  const [coords, setCoords] = useState({ lat: '', lng: '' });
+  const [submitting, setSubmitting] = useState(false);
+
+  const [leaveForm, setLeaveForm] = useState({
+    leave_type: 'izin_pribadi',
+    start_date: new Date().toISOString().slice(0, 10),
+    end_date: new Date().toISOString().slice(0, 10),
+    reason: '',
+    attachment: null,
+  });
+
+  const loadData = async () => {
+    try {
+      const empRes = await hrmsAPI.getMyEmployee();
+      const myEmp = empRes.data;
+      setEmp(myEmp);
+
+      const [dashRes, lbRes, cRes] = await Promise.all([
+        hrmsAPI.getDashboard(),
+        hrmsAPI.getLeaderboard(),
+        hrmsAPI.getCoupons(),
+      ]);
+      setAnnouncement(dashRes.data?.announcement || '');
+      setLeaderboard(lbRes.data || []);
+
+      if (myEmp?.id) {
+        const [attRes, lvRes, payRes, perfRes] = await Promise.all([
+          hrmsAPI.getAttendance({ employee_id: myEmp.id }),
+          hrmsAPI.getLeaves({ employee_id: myEmp.id }),
+          hrmsAPI.getPayroll({ employee_id: myEmp.id }),
+          hrmsAPI.getPerformance({ employee_id: myEmp.id }),
+        ]);
+        setAttendances(attRes.data || []);
+        setLeaves(lvRes.data || []);
+        setPayrolls(payRes.data || []);
+        setPerformances(perfRes.data || []);
+        const myCoupons = (cRes.data?.coupons || []).filter((c) => Number(c.employee_id) === Number(myEmp.id));
+        setMyCouponsCount(myCoupons.length);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => {}
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleClock = async (type) => {
+    if (!emp?.id) return toast.error('Profil karyawan belum siap');
+    if (!photo) return toast.error('Ambil foto selfie terlebih dahulu');
+    try {
+      setSubmitting(true);
+      const fd = new FormData();
+      fd.append('employee_id', emp.id);
+      fd.append('photo', photo);
+      if (coords.lat) fd.append('lat', coords.lat);
+      if (coords.lng) fd.append('lng', coords.lng);
+      fd.append('address', coords.lat ? `GPS: ${Number(coords.lat).toFixed(5)}, ${Number(coords.lng).toFixed(5)}` : 'Lokasi Perangkat');
+
+      const res = type === 'in' ? await hrmsAPI.clockIn(fd) : await hrmsAPI.clockOut(fd);
+      toast.success(res.data?.message || 'Absensi berhasil');
+      setPhoto(null);
+      loadData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal mencatat absensi');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmitLeave = async (e) => {
+    e.preventDefault();
+    if (!emp?.id) return;
+    try {
+      const fd = new FormData();
+      fd.append('employee_id', emp.id);
+      fd.append('leave_type', leaveForm.leave_type);
+      fd.append('start_date', leaveForm.start_date);
+      fd.append('end_date', leaveForm.end_date);
+      fd.append('reason', leaveForm.reason);
+      if (leaveForm.attachment) fd.append('attachment', leaveForm.attachment);
+      await hrmsAPI.createLeave(fd);
+      toast.success('Pengajuan izin berhasil dikirim');
+      setLeaveForm({ ...leaveForm, reason: '', attachment: null });
+      loadData();
+    } catch {
+      toast.error('Gagal mengirim pengajuan izin');
+    }
+  };
+
+  return (
+    <DashboardLayout role={effectiveRole}>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Portal Karyawan (HRMS)</h1>
+          <p className="text-sm text-gray-600">
+            {emp ? `${emp.name} — ${emp.position_division} (Target: ${emp.target_work_hours} jam/hari)` : 'Memuat profil...'}
+          </p>
+        </div>
+
+        {announcement && (
+          <div className="bg-purple-50 border-l-4 border-purple-700 p-4 rounded-lg flex items-start gap-3">
+            <Megaphone className="w-5 h-5 text-purple-700 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-bold text-purple-900 uppercase">Pengumuman Perusahaan</p>
+              <p className="text-sm text-purple-800 mt-0.5">{announcement}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Absensi Selfie + GPS */}
+        <div className="bg-white rounded-xl shadow p-6 space-y-4">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Clock className="w-5 h-5 text-purple-700" />
+            Absensi Masuk &amp; Pulang (Selfie + GPS)
+          </h2>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-purple-400 rounded-lg cursor-pointer hover:bg-purple-50 text-sm text-purple-800 font-medium">
+              <Camera className="w-4 h-4" />
+              <span>{photo ? photo.name : 'Ambil Selfie Kamera'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="user"
+                onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+                className="hidden"
+              />
+            </label>
+
+            <div className="text-xs text-gray-600 flex items-center gap-1">
+              <MapPin className="w-4 h-4 text-red-500" />
+              {coords.lat ? `${Number(coords.lat).toFixed(5)}, ${Number(coords.lng).toFixed(5)}` : 'Mengambil GPS...'}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleClock('in')}
+              className="px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold text-sm hover:bg-green-700 disabled:opacity-50"
+            >
+              Absen Masuk
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleClock('out')}
+              className="px-5 py-2.5 bg-purple-700 text-white rounded-lg font-semibold text-sm hover:bg-purple-800 disabled:opacity-50"
+            >
+              Absen Pulang
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Pengajuan Izin */}
+          <form onSubmit={handleSubmitLeave} className="bg-white rounded-xl shadow p-6 space-y-3">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <FileText className="w-5 h-5 text-purple-700" />
+              Pengajuan Izin / Sakit / Cuti
+            </h2>
+            <select
+              value={leaveForm.leave_type}
+              onChange={(e) => setLeaveForm({ ...leaveForm, leave_type: e.target.value })}
+              className="w-full px-3 py-2 border rounded-lg text-sm"
+            >
+              <option value="izin_pribadi">Izin Pribadi</option>
+              <option value="sakit">Sakit</option>
+              <option value="cuti">Cuti</option>
+              <option value="lainnya">Keperluan Lainnya</option>
+            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="date"
+                value={leaveForm.start_date}
+                onChange={(e) => setLeaveForm({ ...leaveForm, start_date: e.target.value })}
+                className="px-3 py-2 border rounded-lg text-sm"
+              />
+              <input
+                type="date"
+                value={leaveForm.end_date}
+                onChange={(e) => setLeaveForm({ ...leaveForm, end_date: e.target.value })}
+                className="px-3 py-2 border rounded-lg text-sm"
+              />
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Alasan izin..."
+              value={leaveForm.reason}
+              onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
+              className="w-full px-3 py-2 border rounded-lg text-sm"
+              required
+            />
+            <input
+              type="file"
+              onChange={(e) => setLeaveForm({ ...leaveForm, attachment: e.target.files?.[0] || null })}
+              className="text-xs"
+            />
+            <button type="submit" className="bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              Kirim Pengajuan
+            </button>
+
+            <div className="pt-3 border-t space-y-1.5 max-h-40 overflow-y-auto">
+              {leaves.map((l) => (
+                <div key={l.id} className="text-xs flex justify-between p-2 bg-gray-50 rounded">
+                  <span>{l.leave_type} ({new Date(l.start_date).toLocaleDateString('id-ID')})</span>
+                  <span className="font-semibold capitalize">{l.status}</span>
+                </div>
+              ))}
+            </div>
+          </form>
+
+          {/* Rincian Gaji & Penilaian */}
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow p-6 space-y-3">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-emerald-600" />
+                Rincian &amp; Riwayat Gaji
+              </h2>
+              {payrolls.length === 0 ? (
+                <p className="text-xs text-gray-500">Belum ada data penggajian.</p>
+              ) : (
+                payrolls.map((p) => (
+                  <div key={p.id} className="p-3 border rounded-lg text-xs space-y-1">
+                    <div className="font-bold text-sm">Periode {p.month}/{p.year} — Rp {formatRupiah(p.total_salary)}</div>
+                    <div>80% Akhir Bulan: Rp {formatRupiah(p.payment_80_amount)} ({p.payment_80_status})</div>
+                    <div>20% Tgl 10: Rp {formatRupiah(p.payment_20_amount)} ({p.payment_20_status})</div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="bg-white rounded-xl shadow p-6 space-y-3">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Award className="w-5 h-5 text-amber-500" />
+                Penilaian &amp; Kupon Saya ({myCouponsCount} Kupon Aktif)
+              </h2>
+              {performances.map((pr) => (
+                <div key={pr.id} className="p-3 border rounded-lg text-xs">
+                  <div className="font-bold">{pr.month}/{pr.year}: {pr.final_score} ({pr.predicate})</div>
+                  <div className="text-gray-600">Target Perbaikan: {pr.improvement_target || '-'}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Riwayat Absensi & Leaderboard */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl shadow p-6 space-y-3">
+            <h2 className="text-lg font-semibold">Riwayat Absensi Saya</h2>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {attendances.map((a) => (
+                <div key={a.id} className="p-2.5 border rounded-lg text-xs flex justify-between">
+                  <div>
+                    <div className="font-semibold">{new Date(a.attendance_date).toLocaleDateString('id-ID')}</div>
+                    <div className="text-gray-500">Durasi: {a.work_minutes} menit</div>
+                  </div>
+                  <div className="text-right font-semibold">
+                    {Number(a.daily_adjustment_amount) >= 0 ? (
+                      <span className="text-green-700">+Rp {formatRupiah(a.daily_adjustment_amount)}</span>
+                    ) : (
+                      <span className="text-red-600">-Rp {formatRupiah(Math.abs(a.daily_adjustment_amount))}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow p-6 space-y-3">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-amber-500" />
+              Leaderboard Karyawan
+            </h2>
+            <div className="space-y-2">
+              {leaderboard.slice(0, 5).map((lb, idx) => (
+                <div key={lb.id} className="p-2.5 border rounded-lg text-xs flex justify-between">
+                  <span><strong>#{idx + 1} {lb.name}</strong> ({lb.position_division})</span>
+                  <span className="font-bold text-purple-700">{lb.last_score} ({lb.total_coupons} kupon)</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default HrmsEmployee;
