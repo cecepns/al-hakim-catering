@@ -114,10 +114,10 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
   ctx.fillText('Aqiqah? Done with love!', centerX, infoStartY + H * 0.09);
 
   ctx.fillStyle = '#374151';
-  ctx.font = `${Math.round(W * 0.021)}px Arial, sans-serif`;
+  ctx.font = `${Math.round(W * 0.0175)}px Arial, sans-serif`;
   const doa =
     'Semoga tumbuh jadi sosok yang positif vibes-nya dan mantap masa depannya. Gak gampang baper, rajin ibadah, sukses dunia akhirat, dan bahagiain orang tua, tanpa bikin drama.';
-  const afterDoaY = wrapText(ctx, doa, centerX, infoStartY + H * 0.135, W * 0.72, Math.round(W * 0.03));
+  const afterDoaY = wrapText(ctx, doa, centerX, infoStartY + H * 0.13, W * 0.44, Math.round(W * 0.025));
 
   ctx.fillStyle = '#4c1d95';
   ctx.font = `italic bold ${Math.round(W * 0.024)}px Arial, sans-serif`;
@@ -161,12 +161,12 @@ const renderTasyakurVariantCanvas = async ({ variant, childName, parentName, for
     ctx.fillText(`Aqiqah Day: ${formattedDate}`, centerX, H * 0.50);
 
     ctx.fillStyle = '#374151';
-    ctx.font = `${Math.round(W * 0.018)}px Arial, sans-serif`;
+    ctx.font = `${Math.round(W * 0.0165)}px Arial, sans-serif`;
     const doa =
       'Semoga Allah SWT menjadikan ananda sebagai anak yang saleh/salihah, sehat, cerdas, berbakti kepada orang tua, serta membawa kebahagiaan dan keberkahan bagi keluarga.';
-    const endY = wrapText(ctx, doa, centerX, H * 0.59, W * 0.52, Math.round(W * 0.026));
-    ctx.font = `italic bold ${Math.round(W * 0.019)}px Arial, sans-serif`;
-    ctx.fillText("Aamiin ya Rabbal 'Alamin.", centerX, endY + H * 0.01);
+    const endY = wrapText(ctx, doa, W * 0.49, H * 0.58, W * 0.38, Math.round(W * 0.024));
+    ctx.font = `italic bold ${Math.round(W * 0.018)}px Arial, sans-serif`;
+    ctx.fillText("Aamiin ya Rabbal 'Alamin.", W * 0.49, endY + H * 0.01);
   } else if (variant === 'sembelih') {
     ctx.fillStyle = '#ffffff';
     ctx.font = `bold ${Math.round(W * 0.028)}px Arial, sans-serif`;
