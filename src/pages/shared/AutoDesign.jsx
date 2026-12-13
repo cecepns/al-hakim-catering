@@ -69,20 +69,20 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#4c1d95';
-  ctx.font = `bold ${Math.round(W * 0.042)}px Arial, sans-serif`;
-  ctx.fillText('SERTIFIKAT AQIQAH', centerX, H * 0.25);
+  ctx.font = `bold ${Math.round(W * 0.04)}px Arial, sans-serif`;
+  ctx.fillText('SERTIFIKAT AQIQAH', centerX, H * 0.215);
 
   ctx.fillStyle = '#1f2937';
-  ctx.font = `600 ${Math.round(W * 0.025)}px Arial, sans-serif`;
-  ctx.fillText('Yeay! Telah dilaksanakan Aqiqah ananda:', centerX, H * 0.305);
+  ctx.font = `600 ${Math.round(W * 0.023)}px Arial, sans-serif`;
+  ctx.fillText('Yeay! Telah dilaksanakan Aqiqah ananda:', centerX, H * 0.255);
 
   ctx.fillStyle = '#5d0aa5';
-  ctx.font = `bold ${Math.round(W * 0.044)}px Arial, sans-serif`;
-  ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.365);
+  ctx.font = `bold ${Math.round(W * 0.04)}px Arial, sans-serif`;
+  ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.302);
 
   // Foto anak (lingkaran/rounded)
-  const photoSize = W * 0.22;
-  const photoY = H * 0.40;
+  const photoSize = W * 0.16;
+  const photoY = H * 0.325;
   if (photoDataUrl) {
     try {
       const photoImg = await loadImage(photoDataUrl);
@@ -94,7 +94,7 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
       ctx.drawImage(photoImg, centerX - photoSize / 2, photoY, photoSize, photoSize);
       ctx.restore();
       ctx.strokeStyle = '#7c3aed';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.arc(centerX, photoY + photoSize / 2, photoSize / 2, 0, Math.PI * 2);
       ctx.stroke();
@@ -103,25 +103,25 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
     }
   }
 
-  const infoStartY = photoDataUrl ? H * 0.625 : H * 0.46;
+  const infoStartY = photoDataUrl ? H * 0.495 : H * 0.39;
   ctx.fillStyle = '#1f2937';
-  ctx.font = `bold ${Math.round(W * 0.025)}px Arial, sans-serif`;
+  ctx.font = `bold ${Math.round(W * 0.023)}px Arial, sans-serif`;
   ctx.fillText(`Putra/i dari : ${parentName || '-'}`, centerX, infoStartY);
-  ctx.fillText(`Aqiqah Day : ${formattedDate}`, centerX, infoStartY + H * 0.04);
+  ctx.fillText(`Aqiqah Day : ${formattedDate}`, centerX, infoStartY + H * 0.034);
 
   ctx.fillStyle = '#6d28d9';
-  ctx.font = `bold ${Math.round(W * 0.026)}px Arial, sans-serif`;
-  ctx.fillText('Aqiqah? Done with love!', centerX, infoStartY + H * 0.09);
+  ctx.font = `bold ${Math.round(W * 0.024)}px Arial, sans-serif`;
+  ctx.fillText('Aqiqah? Done with love!', centerX, infoStartY + H * 0.075);
 
   ctx.fillStyle = '#374151';
-  ctx.font = `${Math.round(W * 0.0175)}px Arial, sans-serif`;
+  ctx.font = `${Math.round(W * 0.0165)}px Arial, sans-serif`;
   const doa =
     'Semoga tumbuh jadi sosok yang positif vibes-nya dan mantap masa depannya. Gak gampang baper, rajin ibadah, sukses dunia akhirat, dan bahagiain orang tua, tanpa bikin drama.';
-  const afterDoaY = wrapText(ctx, doa, centerX, infoStartY + H * 0.13, W * 0.44, Math.round(W * 0.025));
+  const afterDoaY = wrapText(ctx, doa, centerX, infoStartY + H * 0.11, W * 0.38, Math.round(W * 0.023));
 
   ctx.fillStyle = '#4c1d95';
-  ctx.font = `italic bold ${Math.round(W * 0.024)}px Arial, sans-serif`;
-  ctx.fillText("Aamiin ya Rabbal 'Alamin.", centerX, afterDoaY + H * 0.015);
+  ctx.font = `italic bold ${Math.round(W * 0.022)}px Arial, sans-serif`;
+  ctx.fillText("Aamiin ya Rabbal 'Alamin.", centerX, afterDoaY + H * 0.01);
 
   return canvas.toDataURL('image/jpeg', 0.92);
 };
