@@ -59,6 +59,8 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
   canvas.width = bg.width || 1240;
   canvas.height = bg.height || 1754;
   const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
 
   const W = canvas.width;
@@ -130,6 +132,8 @@ const renderTasyakurVariantCanvas = async ({ variant, childName, parentName, for
   canvas.width = bg.width || 1200;
   canvas.height = bg.height || 850;
   const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
 
   const W = canvas.width;
