@@ -1287,9 +1287,9 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                     setEmpForm((prev) => ({
                       ...prev,
                       user_id: uid,
-                      name: prev.name || found?.name || '',
-                      phone: prev.phone || found?.phone || '',
-                      position_division: prev.position_division || found?.role || '',
+                      name: found ? (found.name || '') : prev.name,
+                      phone: found ? (found.phone || '') : prev.phone,
+                      position_division: found ? (found.role || '') : prev.position_division,
                     }));
                   }}
                   className="text-sm"
