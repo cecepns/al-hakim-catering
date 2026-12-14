@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { jsPDF } from 'jspdf';
+import Select from 'react-select';
 import AsyncSelect from 'react-select/async';
 import {
   Users,
@@ -945,19 +946,26 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <form onSubmit={handleSavePerformance} className="bg-white rounded-xl shadow p-6 space-y-3">
               <h2 className="text-lg font-semibold">Input Penilaian Kinerja Bulanan (Skala 1–5)</h2>
-              <select
-                value={perfForm.employee_id}
-                onChange={(e) => setPerfForm({ ...perfForm, employee_id: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg text-sm"
-                required
-              >
-                <option value="">-- Pilih Karyawan --</option>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name} ({e.position_division})
-                  </option>
-                ))}
-              </select>
+              <Select
+                options={employees.map((e) => ({
+                  value: String(e.id),
+                  label: `${e.name} (${e.position_division})`,
+                }))}
+                value={
+                  perfForm.employee_id
+                    ? employees
+                        .filter((e) => String(e.id) === String(perfForm.employee_id))
+                        .map((e) => ({
+                          value: String(e.id),
+                          label: `${e.name} (${e.position_division})`,
+                        }))[0] || null
+                    : null
+                }
+                onChange={(opt) => setPerfForm({ ...perfForm, employee_id: opt ? opt.value : '' })}
+                placeholder="-- Cari & Pilih Karyawan --"
+                isClearable
+                className="text-sm"
+              />
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 {[
@@ -1037,19 +1045,26 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
             <div className="bg-white rounded-xl shadow p-6 space-y-4">
               <h2 className="text-lg font-semibold">Tahapan Teguran &amp; SP (Lisan, Tertulis, SP1–SP3)</h2>
               <form onSubmit={handleSaveDisciplinary} className="space-y-3">
-                <select
-                  value={discForm.employee_id}
-                  onChange={(e) => setDiscForm({ ...discForm, employee_id: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg text-sm"
-                  required
-                >
-                  <option value="">-- Pilih Karyawan --</option>
-                  {employees.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  options={employees.map((e) => ({
+                    value: String(e.id),
+                    label: `${e.name} (${e.position_division})`,
+                  }))}
+                  value={
+                    discForm.employee_id
+                      ? employees
+                          .filter((e) => String(e.id) === String(discForm.employee_id))
+                          .map((e) => ({
+                            value: String(e.id),
+                            label: `${e.name} (${e.position_division})`,
+                          }))[0] || null
+                      : null
+                  }
+                  onChange={(opt) => setDiscForm({ ...discForm, employee_id: opt ? opt.value : '' })}
+                  placeholder="-- Cari & Pilih Karyawan --"
+                  isClearable
+                  className="text-sm"
+                />
                 <div className="grid grid-cols-2 gap-3">
                   <select
                     value={discForm.stage}
