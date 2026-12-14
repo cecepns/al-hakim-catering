@@ -152,8 +152,9 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
       setDashboard(dRes.data || {});
       setEmployees(eRes.data || []);
       try {
-        const uRes = await userAPI.getAll();
-        setUsers(Array.isArray(uRes.data) ? uRes.data : []);
+        const uRes = await userAPI.getAll({ limit: 200 });
+        const userList = Array.isArray(uRes.data) ? uRes.data : (uRes.data?.data || []);
+        setUsers(userList);
       } catch {
         // ignore if operasional doesn't have /admin/users access
       }
