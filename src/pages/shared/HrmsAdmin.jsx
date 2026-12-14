@@ -22,7 +22,7 @@ import {
 import DashboardLayout from '../../components/DashboardLayout';
 import OfficeLocationMap from '../../components/OfficeLocationMap';
 import { useAuth } from '../../context/AuthContext';
-import { hrmsAPI } from '../../utils/api';
+import { hrmsAPI, userAPI } from '../../utils/api';
 import { formatRupiah } from '../../utils/formatHelper';
 
 const playWinSound = () => {
@@ -56,6 +56,7 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
 
   const [dashboard, setDashboard] = useState({});
   const [employees, setEmployees] = useState([]);
+  const [users, setUsers] = useState([]);
   const [attendances, setAttendances] = useState([]);
   const [leaves, setLeaves] = useState([]);
   const [payrolls, setPayrolls] = useState([]);
@@ -82,6 +83,7 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
   const [empModal, setEmpModal] = useState(false);
   const [editingEmp, setEditingEmp] = useState(null);
   const [empForm, setEmpForm] = useState({
+    user_id: '',
     name: '',
     position_division: '',
     phone: '',
@@ -149,6 +151,12 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
         ]);
       setDashboard(dRes.data || {});
       setEmployees(eRes.data || []);
+      try {
+        const uRes = await userAPI.getAll();
+        setUsers(Array.isArray(uRes.data) ? uRes.data : []);
+      } catch {
+        // ignore if operasional doesn't have /admin/users access
+      }
       if (sRes.data) setSettings(sRes.data);
       setLeaves(lRes.data || []);
       setAttendances(aRes.data || []);
@@ -523,6 +531,7 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 onClick={() => {
                   setEditingEmp(null);
                   setEmpForm({
+                    user_id: '',
                     name: '',
                     position_division: '',
                     phone: '',
@@ -586,6 +595,7 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                           onClick={() => {
                             setEditingEmp(emp);
                             setEmpForm({
+                              user_id: emp.user_id || '',
                               name: emp.name,
                               position_division: emp.position_division,
                               phone: emp.phone || '',
@@ -1545,6 +1555,31 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <form onSubmit={handleSaveEmployee} className="bg-white rounded-xl max-w-md w-full p-6 space-y-3">
               <h3 className="text-lg font-bold">{editingEmp ? 'Edit Karyawan' : 'Tambah Karyawan'}</h3>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Hubungkan Akun Login (User)</label>
+                <select
+                  value={empForm.user_id || ''}
+                  onChange={(e) => {
+                    const uid = e.target.value;
+                    const found = users.find((u) => String(u.id) === String(uid));
+                    setEmpForm((prev) => ({
+                      ...prev,
+                      user_id: uid,
+                      name: prev.name || found?.name || '',
+                      phone: prev.phone || found?.phone || '',
+                      position_division: prev.position_division || found?.role || '',
+                    }));
+                  }}
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+                >
+                  <option value="">-- Tidak dihubungkan / Pilih User --</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.role}) - {u.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <input
                 type="text"
                 placeholder="Nama Lengkap *"
