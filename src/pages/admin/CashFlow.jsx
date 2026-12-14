@@ -524,11 +524,10 @@ const CashFlow = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span
-                            className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              transaction.type === 'income'
+                            className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${transaction.type === 'income'
                                 ? 'bg-green-100 text-green-800'
                                 : 'bg-red-100 text-red-800'
-                            }`}
+                              }`}
                           >
                             {transaction.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
                           </span>
@@ -536,9 +535,8 @@ const CashFlow = () => {
                         <td className="px-6 py-4 text-sm text-gray-700">
                           {transaction.description || '-'}
                         </td>
-                        <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold ${
-                          transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
-                        }`}>
+                        <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold ${transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
+                          }`}>
                           {transaction.type === 'income' ? '+' : '-'} Rp {formatRupiah(transaction.amount)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
@@ -620,7 +618,7 @@ const CashFlow = () => {
 
         {/* Add/Edit Transaction Modal */}
         {modalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
                 {editingTransaction ? 'Edit Transaksi' : 'Tambah Transaksi'}
@@ -778,7 +776,7 @@ const CashFlow = () => {
 
         {/* Edit History Modal */}
         {historyModalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">Riwayat Edit Transaksi #{selectedTransactionId}</h3>

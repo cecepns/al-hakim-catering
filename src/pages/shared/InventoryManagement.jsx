@@ -276,11 +276,11 @@ const InventoryManagement = ({ role = 'admin' }) => {
 
   // Navigate to purchase request pre-filled
   const handleAjukanPembelian = (item) => {
-    const targetPath = role === 'admin' 
-      ? '/admin/purchase-requests' 
-      : role === 'dapur' 
-      ? '/dapur/purchase-requests' 
-      : '/operasional/purchase-requests';
+    const targetPath = role === 'admin'
+      ? '/admin/purchase-requests'
+      : role === 'dapur'
+        ? '/dapur/purchase-requests'
+        : '/operasional/purchase-requests';
 
     navigate(`${targetPath}?auto_item_id=${item.id}&category=${encodeURIComponent(item.category)}&item_name=${encodeURIComponent(item.name)}&unit=${encodeURIComponent(item.unit)}`);
   };
@@ -332,11 +332,10 @@ const InventoryManagement = ({ role = 'admin' }) => {
           <button
             type="button"
             onClick={() => setActiveTab('stok')}
-            className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 ${
-              activeTab === 'stok'
+            className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 ${activeTab === 'stok'
                 ? 'bg-primary-600 text-white shadow'
                 : 'text-gray-600 hover:bg-gray-100'
-            }`}
+              }`}
           >
             <span>📊</span>
             <span>STOK PERSEDIAAN</span>
@@ -344,11 +343,10 @@ const InventoryManagement = ({ role = 'admin' }) => {
           <button
             type="button"
             onClick={() => setActiveTab('tracking')}
-            className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 ${
-              activeTab === 'tracking'
+            className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 ${activeTab === 'tracking'
                 ? 'bg-primary-600 text-white shadow'
                 : 'text-gray-600 hover:bg-gray-100'
-            }`}
+              }`}
           >
             <span>📈</span>
             <span>TRACKING STOK (KARTU STOK)</span>
@@ -356,11 +354,10 @@ const InventoryManagement = ({ role = 'admin' }) => {
           <button
             type="button"
             onClick={() => setActiveTab('opname')}
-            className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 ${
-              activeTab === 'opname'
+            className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 ${activeTab === 'opname'
                 ? 'bg-primary-600 text-white shadow'
                 : 'text-gray-600 hover:bg-gray-100'
-            }`}
+              }`}
           >
             <span>⚖️</span>
             <span>STOK OPNAME</span>
@@ -401,11 +398,10 @@ const InventoryManagement = ({ role = 'admin' }) => {
                 <button
                   type="button"
                   onClick={() => setOnlyLowStock(!onlyLowStock)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition flex items-center space-x-1.5 ${
-                    onlyLowStock
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition flex items-center space-x-1.5 ${onlyLowStock
                       ? 'bg-amber-500 text-white border-amber-600 shadow-sm'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                  }`}
+                    }`}
                 >
                   <span>⚠️</span>
                   <span>Hanya Stok Menipis</span>
@@ -767,13 +763,12 @@ const InventoryManagement = ({ role = 'admin' }) => {
                               {parseFloat(op.physical_stock)} {op.item_unit}
                             </td>
                             <td className="px-4 py-3 text-center">
-                              <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
-                                diff === 0
+                              <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${diff === 0
                                   ? 'bg-gray-100 text-gray-700'
                                   : diff > 0
-                                  ? 'bg-green-100 text-green-800'
-                                  : 'bg-red-100 text-red-800'
-                              }`}>
+                                    ? 'bg-green-100 text-green-800'
+                                    : 'bg-red-100 text-red-800'
+                                }`}>
                                 {diff > 0 ? `+${diff}` : diff} {op.item_unit}
                               </span>
                             </td>
@@ -800,7 +795,7 @@ const InventoryManagement = ({ role = 'admin' }) => {
 
       {/* Modal Add/Edit Inventory Item */}
       {itemModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
             <h3 className="text-lg font-bold text-gray-900 mb-4">
               {editingItem ? 'Edit Barang Persediaan' : 'Tambah Barang Persediaan Baru'}
@@ -1125,13 +1120,12 @@ const InventoryManagement = ({ role = 'admin' }) => {
                                     {diff === null ? (
                                       <span className="text-gray-400">-</span>
                                     ) : (
-                                      <span className={`inline-block px-1.5 py-0.5 rounded text-[11px] font-bold ${
-                                        diff === 0
+                                      <span className={`inline-block px-1.5 py-0.5 rounded text-[11px] font-bold ${diff === 0
                                           ? 'bg-gray-100 text-gray-600'
                                           : diff > 0
-                                          ? 'bg-green-100 text-green-800'
-                                          : 'bg-red-100 text-red-800'
-                                      }`}>
+                                            ? 'bg-green-100 text-green-800'
+                                            : 'bg-red-100 text-red-800'
+                                        }`}>
                                         {diff > 0 ? `+${diff}` : diff} {it.unit}
                                       </span>
                                     )}
@@ -1167,7 +1161,7 @@ const InventoryManagement = ({ role = 'admin' }) => {
               {/* Modal Footer */}
               <div className="px-6 py-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-gray-50">
                 <div className="text-xs text-gray-600">
-                  Total master: <strong>{allItemsForOpname.length}</strong> barang | 
+                  Total master: <strong>{allItemsForOpname.length}</strong> barang |
                   Diisi fisik: <strong className="text-primary-700">{
                     allItemsForOpname.filter(it => opnameItemValues[it.id]?.physical_stock !== '' && opnameItemValues[it.id]?.physical_stock !== undefined).length
                   }</strong> barang

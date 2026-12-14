@@ -706,8 +706,8 @@ const AdminOrderDetail = () => {
                   let addons = [];
                   if (item.addons_json) {
                     try {
-                      addons = typeof item.addons_json === 'string' 
-                        ? JSON.parse(item.addons_json) 
+                      addons = typeof item.addons_json === 'string'
+                        ? JSON.parse(item.addons_json)
                         : item.addons_json;
                       // Ensure it's an array
                       if (!Array.isArray(addons)) {
@@ -914,10 +914,9 @@ const AdminOrderDetail = () => {
 
         {/* Status Update Modal */}
         {statusModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className={`bg-white rounded-xl shadow-xl w-full p-6 max-h-[90vh] overflow-y-auto transition-all ${
-              newStatus === 'diproses' ? 'max-w-3xl' : 'max-w-lg'
-            }`}>
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
+            <div className={`bg-white rounded-xl shadow-xl w-full p-6 max-h-[90vh] overflow-y-auto transition-all ${newStatus === 'diproses' ? 'max-w-3xl' : 'max-w-lg'
+              }`}>
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Update Status Pesanan</h3>
               <div className="space-y-4">
                 <div>
@@ -931,8 +930,8 @@ const AdminOrderDetail = () => {
                       setNewStatus(val);
                       if (val === 'dibatalkan') {
                         setIsRefund(false);
-                        const defaultRefund = parseFloat(order?.payment_amount || 0) > 0 
-                          ? order.payment_amount 
+                        const defaultRefund = parseFloat(order?.payment_amount || 0) > 0
+                          ? order.payment_amount
                           : (parseFloat(order?.final_amount || 0));
                         setRefundAmount(defaultRefund || '');
                       }
@@ -1125,7 +1124,7 @@ const AdminOrderDetail = () => {
 
         {/* Payment Status Update Modal */}
         {paymentStatusModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Update Status Pembayaran</h3>
               <div className="space-y-4">

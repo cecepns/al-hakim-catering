@@ -206,10 +206,10 @@ const DeliveryEquipment = ({ role: propRole }) => {
     effectiveRole === 'operasional'
       ? '/operasional/orders'
       : effectiveRole === 'dapur'
-      ? '/dapur/orders'
-      : effectiveRole === 'kurir'
-      ? '/kurir/orders'
-      : '/admin/orders';
+        ? '/dapur/orders'
+        : effectiveRole === 'kurir'
+          ? '/kurir/orders'
+          : '/admin/orders';
 
   const normalizedQuery = search.toLowerCase().trim();
 
@@ -234,22 +234,22 @@ const DeliveryEquipment = ({ role: propRole }) => {
   const broughtRows = filterRecapRows(recapData.brought || []);
   const inDeliveryRows = filterRecapRows(
     recapData.in_delivery ||
-      (recapData.brought || []).filter(
-        (r) => Math.max(0, Number(r.qty_brought || 0) - Number(r.qty_returned || 0) - Number(r.qty_borrowed || 0)) > 0
-      )
+    (recapData.brought || []).filter(
+      (r) => Math.max(0, Number(r.qty_brought || 0) - Number(r.qty_returned || 0) - Number(r.qty_borrowed || 0)) > 0
+    )
   );
   const returnedRows = filterRecapRows(
     recapData.returned ||
-      (recapData.brought || []).filter(
-        (r) => Number(r.qty_brought || 0) > 0 && Number(r.qty_returned || 0) >= Number(r.qty_brought || 0) && Number(r.qty_borrowed || 0) === 0
-      )
+    (recapData.brought || []).filter(
+      (r) => Number(r.qty_brought || 0) > 0 && Number(r.qty_returned || 0) >= Number(r.qty_brought || 0) && Number(r.qty_borrowed || 0) === 0
+    )
   );
   const displayedBroughtRows =
     recapFilter === 'in_delivery'
       ? inDeliveryRows
       : recapFilter === 'returned'
-      ? returnedRows
-      : broughtRows;
+        ? returnedRows
+        : broughtRows;
   const activeRecapCount =
     (recapData.in_delivery || []).length + (recapData.borrowed || []).length;
   const canDeleteCatalog = ['admin', 'operasional', 'dapur'].includes(effectiveRole);
@@ -322,22 +322,20 @@ const DeliveryEquipment = ({ role: propRole }) => {
             <button
               type="button"
               onClick={() => setActiveTab('recap')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                activeTab === 'recap'
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'recap'
                   ? 'bg-purple-700 text-white'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+                }`}
             >
               Rekap Peralatan ({activeRecapCount} aktif)
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                activeTab === 'catalog'
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'catalog'
                   ? 'bg-purple-700 text-white'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+                }`}
             >
               Daftar Peralatan ({equipmentList.length})
             </button>
@@ -429,11 +427,10 @@ const DeliveryEquipment = ({ role: propRole }) => {
                           <td className="px-4 py-3 text-gray-600">{item.description || '-'}</td>
                           <td className="px-4 py-3 text-center">
                             <span
-                              className={`px-2 py-0.5 text-xs rounded-full font-medium ${
-                                item.is_active
+                              className={`px-2 py-0.5 text-xs rounded-full font-medium ${item.is_active
                                   ? 'bg-green-100 text-green-800'
                                   : 'bg-gray-200 text-gray-600'
-                              }`}
+                                }`}
                             >
                               {item.is_active ? 'Aktif' : 'Nonaktif'}
                             </span>
@@ -480,11 +477,10 @@ const DeliveryEquipment = ({ role: propRole }) => {
                   key={pill.key}
                   type="button"
                   onClick={() => setRecapFilter(pill.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
-                    recapFilter === pill.key
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border ${recapFilter === pill.key
                       ? 'bg-purple-700 text-white border-purple-700'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                  }`}
+                    }`}
                 >
                   {pill.label}
                 </button>
@@ -596,8 +592,8 @@ const DeliveryEquipment = ({ role: propRole }) => {
                         {recapFilter === 'in_delivery'
                           ? 'Daftar Barang Sedang Dibawa Pengantaran'
                           : recapFilter === 'returned'
-                          ? 'Riwayat Barang Sudah Kembali'
-                          : 'Daftar Barang yang Dibawa Pengantaran'}
+                            ? 'Riwayat Barang Sudah Kembali'
+                            : 'Daftar Barang yang Dibawa Pengantaran'}
                       </h2>
                       <span className="text-xs text-gray-500">{displayedBroughtRows.length} data tercatat</span>
                     </div>
@@ -607,8 +603,8 @@ const DeliveryEquipment = ({ role: propRole }) => {
                         {recapFilter === 'in_delivery'
                           ? 'Tidak ada barang yang sedang dibawa pengantaran (semua sudah kembali atau tercatat dipinjam).'
                           : recapFilter === 'returned'
-                          ? 'Belum ada riwayat barang yang kembali.'
-                          : 'Belum ada data barang yang dibawa pengantaran.'}
+                            ? 'Belum ada riwayat barang yang kembali.'
+                            : 'Belum ada data barang yang dibawa pengantaran.'}
                       </p>
                     ) : (
                       <div className="overflow-x-auto border rounded-lg">
@@ -709,7 +705,7 @@ const DeliveryEquipment = ({ role: propRole }) => {
 
         {/* Modal Tambah / Edit Peralatan */}
         {modalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-gray-900">

@@ -367,39 +367,36 @@ const PurchaseRequests = ({ role = 'admin' }) => {
                           {req.needed_date ? formatDate(req.needed_date) : '-'}
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                            req.priority === 'Mendesak'
+                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${req.priority === 'Mendesak'
                               ? 'bg-red-100 text-red-800 border border-red-200'
                               : req.priority === 'Penting'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-gray-100 text-gray-700'
-                          }`}>
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-gray-100 text-gray-700'
+                            }`}>
                             {req.priority}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-semibold ${
-                            req.approval_status === 'Disetujui'
+                          <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-semibold ${req.approval_status === 'Disetujui'
                               ? 'bg-green-100 text-green-800'
                               : req.approval_status === 'Ditolak'
-                              ? 'bg-red-100 text-red-800'
-                              : req.approval_status === 'Ditunda'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-blue-50 text-blue-700 border border-blue-200'
-                          }`}>
+                                ? 'bg-red-100 text-red-800'
+                                : req.approval_status === 'Ditunda'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
+                            }`}>
                             {req.approval_status}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
-                            req.receipt_status === 'Diterima'
+                          <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${req.receipt_status === 'Diterima'
                               ? 'bg-emerald-100 text-emerald-800 font-bold'
                               : req.receipt_status === 'Diterima Sebagian'
-                              ? 'bg-amber-100 text-amber-800 font-medium'
-                              : req.receipt_status === 'Ditolak'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-gray-100 text-gray-600'
-                          }`}>
+                                ? 'bg-amber-100 text-amber-800 font-medium'
+                                : req.receipt_status === 'Ditolak'
+                                  ? 'bg-red-100 text-red-800'
+                                  : 'bg-gray-100 text-gray-600'
+                            }`}>
                             {req.receipt_status === 'Diterima Sebagian' && req.received_qty
                               ? `Diterima Sebagian (${parseFloat(req.received_qty)}/${parseFloat(req.qty)} ${req.unit})`
                               : req.receipt_status}
@@ -488,7 +485,7 @@ const PurchaseRequests = ({ role = 'admin' }) => {
       {/* Satuan: Pcs/Kilo/Liter/Dus */}
       {/* Prioritas: Normal/Penting/Mendesak */}
       {createModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center space-x-2">
               <span>📝</span>
@@ -709,7 +706,7 @@ const PurchaseRequests = ({ role = 'admin' }) => {
 
       {/* MODAL 2: DETAIL PENGAJUAN (Semua Informasi Muncul sesuai PDF Page 5) */}
       {detailModalOpen && selectedRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-start border-b border-gray-200 pb-3 mb-4">
               <div>
@@ -841,7 +838,7 @@ const PurchaseRequests = ({ role = 'admin' }) => {
 
       {/* MODAL 3: APPROVAL (Admin) */}
       {approvalModalOpen && selectedRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
             <h3 className="text-lg font-bold text-gray-900 mb-2">Persetujuan Pengajuan Pembelian</h3>
             <p className="text-xs text-gray-500 mb-4 font-mono">{selectedRequest.request_no} - {selectedRequest.item_name}</p>
@@ -899,7 +896,7 @@ const PurchaseRequests = ({ role = 'admin' }) => {
 
       {/* MODAL 4: PENERIMAAN BARANG */}
       {receiptModalOpen && selectedRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
             <h3 className="text-lg font-bold text-gray-900 mb-2">Update Penerimaan Barang</h3>
             <p className="text-xs text-gray-500 mb-4 font-mono">{selectedRequest.request_no} - {selectedRequest.item_name}</p>

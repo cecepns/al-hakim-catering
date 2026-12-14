@@ -339,8 +339,8 @@ const OperasionalOrderDetail = () => {
                   let addons = [];
                   if (item.addons_json) {
                     try {
-                      addons = typeof item.addons_json === 'string' 
-                        ? JSON.parse(item.addons_json) 
+                      addons = typeof item.addons_json === 'string'
+                        ? JSON.parse(item.addons_json)
                         : item.addons_json;
                       // Ensure it's an array
                       if (!Array.isArray(addons)) {
@@ -540,7 +540,7 @@ const OperasionalOrderDetail = () => {
 
         {/* Modal Update Status */}
         {statusModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Update Status Pesanan</h3>
               <div className="space-y-4">

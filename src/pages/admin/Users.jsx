@@ -138,7 +138,7 @@ const AdminUsers = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!formData.name || !formData.email || (!formData.password && !selectedUser) || !formData.phone) {
       alert('Nama, email, password (untuk user baru), dan telepon harus diisi');
       return;
@@ -236,11 +236,10 @@ const AdminUsers = () => {
                     setFilter(role.value);
                     setCurrentPage(1);
                   }}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap ${
-                    filter === role.value
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap ${filter === role.value
                       ? 'bg-primary-600 text-white'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                    }`}
                 >
                   {role.label}
                 </button>
@@ -325,11 +324,10 @@ const AdminUsers = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            user.is_active 
+                          className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${user.is_active
                               ? 'bg-green-100 text-green-800'
                               : 'bg-red-100 text-red-800'
-                          }`}
+                            }`}
                         >
                           {user.is_active ? 'Aktif' : 'Nonaktif'}
                         </span>
@@ -355,11 +353,10 @@ const AdminUsers = () => {
                           </button>
                           <button
                             onClick={() => handleToggleActive(user.id, user.is_active)}
-                            className={`text-xs ${
-                              user.is_active
+                            className={`text-xs ${user.is_active
                                 ? 'text-red-600 hover:text-red-900'
                                 : 'text-green-600 hover:text-green-900'
-                            }`}
+                              }`}
                             title={user.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                           >
                             {user.is_active ? (
@@ -434,7 +431,7 @@ const AdminUsers = () => {
 
         {/* Add User Modal */}
         {showAddModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
@@ -557,7 +554,7 @@ const AdminUsers = () => {
 
         {/* Edit User Modal */}
         {showEditModal && selectedUser && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">

@@ -104,11 +104,10 @@ const AdminCommissionWithdrawals = () => {
               <button
                 key={status.value}
                 onClick={() => setFilter(status.value)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                  filter === status.value
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${filter === status.value
                     ? 'bg-primary-600 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                  }`}
               >
                 {status.label}
               </button>
@@ -199,11 +198,10 @@ const AdminCommissionWithdrawals = () => {
                             setProofFile(null);
                             setStatusModal(true);
                           }}
-                          className={`${
-                            withdrawal.status === 'pending'
+                          className={`${withdrawal.status === 'pending'
                               ? 'text-primary-600 hover:text-primary-900'
                               : 'text-gray-600 hover:text-gray-900'
-                          }`}
+                            }`}
                         >
                           {withdrawal.status === 'pending' ? 'Proses' : 'Detail'}
                         </button>
@@ -223,7 +221,7 @@ const AdminCommissionWithdrawals = () => {
 
         {/* Status Update Modal */}
         {statusModal && selectedWithdrawal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
               {(() => {
                 const isCompleted = selectedWithdrawal.status === 'completed';
@@ -265,9 +263,8 @@ const AdminCommissionWithdrawals = () => {
                       }
                     }}
                     disabled={selectedWithdrawal.status === 'completed'}
-                    className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 ${
-                      selectedWithdrawal.status === 'completed' ? 'bg-gray-100 cursor-not-allowed' : ''
-                    }`}
+                    className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 ${selectedWithdrawal.status === 'completed' ? 'bg-gray-100 cursor-not-allowed' : ''
+                      }`}
                   >
                     <option value="">Pilih Status</option>
                     <option value="approved">Disetujui</option>

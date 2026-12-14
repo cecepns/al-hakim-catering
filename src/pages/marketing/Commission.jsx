@@ -196,9 +196,9 @@ const MarketingCommission = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                       Type
                     </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                    Bukti Transfer
-                  </th>
+                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
+                      Bukti Transfer
+                    </th>
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">
                       Jumlah
                     </th>
@@ -213,11 +213,10 @@ const MarketingCommission = () => {
                       <td className="px-6 py-4 text-sm text-gray-900">{item.description}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                            item.type === 'credit'
+                          className={`px-3 py-1 rounded-full text-xs font-semibold ${item.type === 'credit'
                               ? 'bg-green-100 text-green-800'
                               : 'bg-red-100 text-red-800'
-                          }`}
+                            }`}
                         >
                           {item.type === 'credit' ? 'Masuk' : 'Keluar'}
                         </span>
@@ -244,9 +243,8 @@ const MarketingCommission = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <span
-                          className={`font-semibold ${
-                            item.type === 'credit' ? 'text-green-600' : 'text-red-600'
-                          }`}
+                          className={`font-semibold ${item.type === 'credit' ? 'text-green-600' : 'text-red-600'
+                            }`}
                         >
                           {item.type === 'credit' ? '+' : '-'} Rp {formatRupiah(item.amount)}
                         </span>
@@ -261,7 +259,7 @@ const MarketingCommission = () => {
 
         {/* Withdraw Modal */}
         {withdrawModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Tarik Komisi</h3>
               <div className="space-y-4">

@@ -162,21 +162,19 @@ const Neraca = () => {
             <div className="flex p-1 bg-gray-100 rounded-lg w-full md:w-auto">
               <button
                 onClick={() => setActiveTab('neraca')}
-                className={`flex-1 md:flex-initial px-5 py-2 text-sm font-medium rounded-md transition ${
-                  activeTab === 'neraca'
+                className={`flex-1 md:flex-initial px-5 py-2 text-sm font-medium rounded-md transition ${activeTab === 'neraca'
                     ? 'bg-white text-primary-600 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
-                }`}
+                  }`}
               >
                 Tabel Neraca (Saldo Total)
               </button>
               <button
                 onClick={() => setActiveTab('jurnal')}
-                className={`flex-1 md:flex-initial px-5 py-2 text-sm font-medium rounded-md transition ${
-                  activeTab === 'jurnal'
+                className={`flex-1 md:flex-initial px-5 py-2 text-sm font-medium rounded-md transition ${activeTab === 'jurnal'
                     ? 'bg-white text-primary-600 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
-                }`}
+                  }`}
               >
                 Buku Jurnal Transaksi
               </button>
@@ -231,9 +229,8 @@ const Neraca = () => {
               Rp {formatRupiah(summary.totalCredit || 0)}
             </p>
           </div>
-          <div className={`p-5 rounded-xl border shadow-sm ${
-            summary.isBalanced ? 'bg-green-50 border-green-200 text-green-900' : 'bg-amber-50 border-amber-200 text-amber-900'
-          }`}>
+          <div className={`p-5 rounded-xl border shadow-sm ${summary.isBalanced ? 'bg-green-50 border-green-200 text-green-900' : 'bg-amber-50 border-amber-200 text-amber-900'
+            }`}>
             <span className="text-xs font-semibold uppercase tracking-wider">Status Neraca</span>
             <div className="flex items-center gap-2 mt-1">
               <span className={`w-3 h-3 rounded-full ${summary.isBalanced ? 'bg-green-500' : 'bg-amber-500'}`}></span>
@@ -445,7 +442,7 @@ const Neraca = () => {
 
         {/* Modal Manual Journal Entry */}
         {modalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
               <h3 className="text-lg font-bold text-gray-900 mb-4">Input Jurnal Penyesuaian Manual</h3>
               <form onSubmit={handleCreateManual} className="space-y-4">

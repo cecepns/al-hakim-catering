@@ -618,59 +618,6 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 </tbody>
               </table>
             </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -806,59 +753,6 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 </table>
               </div>
             </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -957,59 +851,6 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 </tbody>
               </table>
             </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -1042,13 +883,12 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                       <td className="px-4 py-3 text-xs">{l.reason}</td>
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 text-xs rounded-full font-medium ${
-                            l.status === 'approved'
+                          className={`px-2 py-0.5 text-xs rounded-full font-medium ${l.status === 'approved'
                               ? 'bg-green-100 text-green-800'
                               : l.status === 'rejected'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
                         >
                           {l.status}
                         </span>
@@ -1077,59 +917,6 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                   ))}
                 </tbody>
               </table>
-            </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           </div>
         )}
@@ -1288,59 +1075,6 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 ))}
               </div>
             </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -1443,11 +1177,10 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                         key={key}
                         type="button"
                         onClick={() => setLeaderboardSort(key)}
-                        className={`px-2.5 py-1 rounded text-xs font-medium ${
-                          leaderboardSort === key
+                        className={`px-2.5 py-1 rounded text-xs font-medium ${leaderboardSort === key
                             ? 'bg-purple-700 text-white'
                             : 'bg-gray-100 text-gray-700'
-                        }`}
+                          }`}
                       >
                         {label}
                       </button>
@@ -1463,24 +1196,24 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                       return Number(b.last_score) - Number(a.last_score);
                     })
                     .map((lb, idx) => (
-                    <div key={lb.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <span className="w-7 h-7 rounded-full bg-purple-100 text-purple-800 font-bold flex items-center justify-center text-xs">
-                          #{idx + 1}
-                        </span>
-                        <div>
-                          <div className="font-semibold text-sm">{lb.name}</div>
-                          <div className="text-xs text-gray-500">
-                            {lb.position_division} • {lb.total_work_hours} jam • {lb.last_predicate}
+                      <div key={lb.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <span className="w-7 h-7 rounded-full bg-purple-100 text-purple-800 font-bold flex items-center justify-center text-xs">
+                            #{idx + 1}
+                          </span>
+                          <div>
+                            <div className="font-semibold text-sm">{lb.name}</div>
+                            <div className="text-xs text-gray-500">
+                              {lb.position_division} • {lb.total_work_hours} jam • {lb.last_predicate}
+                            </div>
                           </div>
                         </div>
+                        <div className="text-right">
+                          <div className="font-bold text-purple-700">{lb.last_score}</div>
+                          <div className="text-xs text-amber-600">{lb.total_coupons} kupon</div>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <div className="font-bold text-purple-700">{lb.last_score}</div>
-                        <div className="text-xs text-amber-600">{lb.total_coupons} kupon</div>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </div>
 
@@ -1494,65 +1227,12 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 ))}
               </div>
             </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
         {/* Employee Add/Edit Modal */}
         {empModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <form onSubmit={handleSaveEmployee} className="bg-white rounded-xl max-w-md w-full p-6 space-y-3">
               <h3 className="text-lg font-bold">{editingEmp ? 'Edit Karyawan' : 'Tambah Karyawan'}</h3>
               <div>
@@ -1669,65 +1349,12 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                 </button>
               </div>
             </form>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
         {/* History Modal */}
         {historyModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
             <div className="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-bold">Riwayat &amp; Evaluasi: {historyModal.employee.name}</h3>
@@ -1747,59 +1374,6 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                     <span className="font-bold">{r.final_score}</span>
                   </div>
                 ))}
-              </div>
-            </div>
-            <div className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-base font-semibold text-gray-900">
-                Grafik Ringkasan Absensi, Jam Kerja, Gaji &amp; Kinerja
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Kehadiran Hari Ini</p>
-                  {[
-                    ['Hadir', dashboard.present_today || 0, 'bg-green-500'],
-                    ['Sedang Bekerja', dashboard.currently_working || 0, 'bg-blue-500'],
-                    ['Belum Absen', dashboard.not_clocked_in_today || 0, 'bg-amber-500'],
-                  ].map(([label, val, color]) => {
-                    const max = Math.max(1, dashboard.total_active_employees || 1);
-                    const pct = Math.min(100, Math.round((val / max) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">{val} org ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="space-y-2">
-                  <p className="font-semibold text-gray-700">Pengeluaran vs Tunggakan Gaji</p>
-                  {[
-                    ['Sudah Dibayar', dashboard.payroll_paid_total || 0, 'bg-emerald-600'],
-                    ['Belum Dibayar', dashboard.payroll_unpaid_total || 0, 'bg-red-500'],
-                  ].map(([label, val, color]) => {
-                    const total = Math.max(
-                      1,
-                      (dashboard.payroll_paid_total || 0) + (dashboard.payroll_unpaid_total || 0)
-                    );
-                    const pct = Math.min(100, Math.round((val / total) * 100));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{label}</span>
-                          <span className="font-semibold">Rp {formatRupiah(val)} ({pct}%)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
               </div>
             </div>
           </div>

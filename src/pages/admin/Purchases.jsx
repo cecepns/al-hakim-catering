@@ -425,15 +425,14 @@ const Purchases = () => {
                           )}
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
-                            p.status === 'Selesai' || p.status === 'Diterima'
+                          <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${p.status === 'Selesai' || p.status === 'Diterima'
                               ? 'bg-green-100 text-green-800'
                               : p.status === 'Direturn'
-                              ? 'bg-red-100 text-red-800'
-                              : p.status === 'Belanja'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}>
+                                ? 'bg-red-100 text-red-800'
+                                : p.status === 'Belanja'
+                                  ? 'bg-blue-100 text-blue-800'
+                                  : 'bg-amber-100 text-amber-800'
+                            }`}>
                             {p.status}
                           </span>
                         </td>
@@ -502,7 +501,7 @@ const Purchases = () => {
 
       {/* MODAL 1: FORM PEMBELIAN (Sesuai PDF Page 5 & 6) */}
       {createModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center space-x-2">
               <span>🛒</span>
@@ -832,7 +831,7 @@ const Purchases = () => {
 
       {/* MODAL 2: UPDATE STATUS & RETURN PEMBELIAN (PDF Page 11) */}
       {statusModalOpen && selectedPurchase && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
             <h3 className="text-lg font-bold text-gray-900 mb-1">Update Status Pembelian</h3>
             <p className="text-xs text-gray-500 mb-4 font-mono">{selectedPurchase.purchase_no} - {selectedPurchase.item_name}</p>
@@ -944,7 +943,7 @@ const Purchases = () => {
 
       {/* MODAL 3: PELUNASAN DP (Halaman 6 PDF) */}
       {settleModalOpen && selectedPurchase && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 !mt-0">
           <div className="bg-white rounded-xl shadow-xl max-w-sm w-full p-6 text-center">
             <span className="text-4xl block mb-2">💸</span>
             <h3 className="text-lg font-bold text-gray-900 mb-1">Konfirmasi Pelunasan DP</h3>
