@@ -17,8 +17,10 @@ import {
   AlertTriangle,
   Sparkles,
   Trash2,
+  MapPin,
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
+import OfficeLocationMap from '../../components/OfficeLocationMap';
 import { useAuth } from '../../context/AuthContext';
 import { hrmsAPI } from '../../utils/api';
 import { formatRupiah } from '../../utils/formatHelper';
@@ -43,10 +45,14 @@ const playWinSound = () => {
   }
 };
 
-const HrmsAdmin = ({ role: propRole }) => {
+const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
   const { user } = useAuth();
   const effectiveRole = propRole || user?.role || 'admin';
-  const [tab, setTab] = useState('dashboard');
+  const [tab, setTab] = useState(section);
+
+  useEffect(() => {
+    setTab(section);
+  }, [section]);
 
   const [dashboard, setDashboard] = useState({});
   const [employees, setEmployees] = useState([]);
@@ -374,22 +380,24 @@ const HrmsAdmin = ({ role: propRole }) => {
     }, 3500);
   };
 
-  const tabs = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'employees', label: 'Karyawan', icon: Users },
-    { id: 'attendance', label: 'Absensi & Radius', icon: Clock },
-    { id: 'payroll', label: 'Penggajian', icon: DollarSign },
-    { id: 'leaves', label: 'Pengajuan Izin', icon: FileText },
-    { id: 'performance', label: 'Kinerja & SP', icon: Award },
-    { id: 'lottery', label: 'Undian & Leaderboard', icon: Gift },
-  ];
+  const sectionTitles = {
+    dashboard: 'Dashboard HRMS',
+    employees: 'Manajemen Karyawan',
+    attendance: 'Absensi & Pengaturan Radius Lokasi',
+    payroll: 'Sistem Penggajian (26 Hari Kerja)',
+    leaves: 'Pengajuan Izin, Sakit & Cuti',
+    performance: 'Penilaian Kinerja & Pembinaan (SP)',
+    lottery: 'Roda Pengundian Hadiah & Leaderboard',
+  };
 
   return (
     <DashboardLayout role={effectiveRole}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">HRMS - Manajemen SDM</h1>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {sectionTitles[tab] || 'HRMS - Manajemen SDM'}
+            </h1>
             <p className="text-sm text-gray-600">
               Karyawan, Absensi Selfie+GPS, Penggajian 80%/20%, Kinerja, Reward Kupon &amp; Undian
             </p>
@@ -413,28 +421,6 @@ const HrmsAdmin = ({ role: propRole }) => {
               className="w-24 px-3 py-1.5 border rounded-lg text-sm bg-white"
             />
           </div>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 bg-white p-2 rounded-xl shadow">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-                  tab === t.id
-                    ? 'bg-purple-700 text-white'
-                    : 'text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {t.label}
-              </button>
-            );
-          })}
         </div>
 
         {/* TAB 1: DASHBOARD */}
@@ -575,7 +561,39 @@ const HrmsAdmin = ({ role: propRole }) => {
         {tab === 'attendance' && (
           <div className="space-y-6">
             <form onSubmit={handleSaveSettings} className="bg-white rounded-xl shadow p-6 space-y-4">
-              <h2 className="text-lg font-semibold">Pengaturan Lokasi Radius Absensi &amp; Pengumuman</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">Pengaturan Lokasi Radius Absensi &amp; Pengumuman</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!navigator.geolocation) {
+                      return toast.error('Browser tidak mendukung GPS');
+                    }
+                    navigator.geolocation.getCurrentPosition(
+                      (pos) => {
+                        setSettings((prev) => ({
+                          ...prev,
+                          office_lat: Number(pos.coords.latitude.toFixed(7)),
+                          office_lng: Number(pos.coords.longitude.toFixed(7)),
+                        }));
+                        toast.success('Lokasi kantor berhasil diambil dari GPS');
+                      },
+                      () => toast.error('Gagal mengambil lokasi GPS. Pastikan izin lokasi aktif.')
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700"
+                >
+                  <MapPin className="w-4 h-4" /> Get Lokasi Kantor (GPS)
+                </button>
+              </div>
+              <OfficeLocationMap
+                lat={settings.office_lat}
+                lng={settings.office_lng}
+                radius={settings.radius_meters}
+                onChange={(newLat, newLng) =>
+                  setSettings((prev) => ({ ...prev, office_lat: newLat, office_lng: newLng }))
+                }
+              />
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Latitude Kantor</label>

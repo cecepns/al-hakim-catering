@@ -225,7 +225,55 @@ const AppRoutes = () => {
         path="/admin/hrms"
         element={
           <ProtectedRoute allowedRoles={['admin']}>
-            <HrmsAdmin role="admin" />
+            <HrmsAdmin role="admin" section="dashboard" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms/employees"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" section="employees" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms/attendance"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" section="attendance" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms/payroll"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" section="payroll" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms/leaves"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" section="leaves" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms/performance"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" section="performance" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/hrms/lottery"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <HrmsAdmin role="admin" section="lottery" />
           </ProtectedRoute>
         }
       />
@@ -471,7 +519,55 @@ const AppRoutes = () => {
         path="/operasional/hrms"
         element={
           <ProtectedRoute allowedRoles={['operasional']}>
-            <HrmsAdmin role="operasional" />
+            <HrmsAdmin role="operasional" section="dashboard" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms/employees"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" section="employees" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms/attendance"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" section="attendance" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms/payroll"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" section="payroll" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms/leaves"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" section="leaves" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms/performance"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" section="performance" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/operasional/hrms/lottery"
+        element={
+          <ProtectedRoute allowedRoles={['operasional']}>
+            <HrmsAdmin role="operasional" section="lottery" />
           </ProtectedRoute>
         }
       />

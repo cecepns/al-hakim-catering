@@ -4,6 +4,10 @@ import { useAuth } from "../context/AuthContext";
 
 const DashboardLayout = ({ children, role }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState({});
+  const toggleGroup = (groupName) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
+  };
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -72,9 +76,46 @@ const DashboardLayout = ({ children, role }) => {
         icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z",
       },
       {
-        name: "HRMS & Penggajian",
+        name: "Dashboard HRMS",
+        group: "HRMS (SDM)",
         path: "/admin/hrms",
+        icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+      },
+      {
+        name: "Data Karyawan",
+        group: "HRMS (SDM)",
+        path: "/admin/hrms/employees",
         icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
+      },
+      {
+        name: "Absensi & Radius",
+        group: "HRMS (SDM)",
+        path: "/admin/hrms/attendance",
+        icon: "M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z",
+      },
+      {
+        name: "Penggajian",
+        group: "HRMS (SDM)",
+        path: "/admin/hrms/payroll",
+        icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
+      },
+      {
+        name: "Pengajuan Izin",
+        group: "HRMS (SDM)",
+        path: "/admin/hrms/leaves",
+        icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      },
+      {
+        name: "Kinerja & SP",
+        group: "HRMS (SDM)",
+        path: "/admin/hrms/performance",
+        icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      },
+      {
+        name: "Undian & Leaderboard",
+        group: "HRMS (SDM)",
+        path: "/admin/hrms/lottery",
+        icon: "M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7",
       },
       {
         name: "Arus Kas",
@@ -213,9 +254,46 @@ const DashboardLayout = ({ children, role }) => {
         icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z",
       },
       {
-        name: "HRMS & Penggajian",
+        name: "Dashboard HRMS",
+        group: "HRMS (SDM)",
         path: "/operasional/hrms",
+        icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+      },
+      {
+        name: "Data Karyawan",
+        group: "HRMS (SDM)",
+        path: "/operasional/hrms/employees",
         icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
+      },
+      {
+        name: "Absensi & Radius",
+        group: "HRMS (SDM)",
+        path: "/operasional/hrms/attendance",
+        icon: "M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z",
+      },
+      {
+        name: "Penggajian",
+        group: "HRMS (SDM)",
+        path: "/operasional/hrms/payroll",
+        icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
+      },
+      {
+        name: "Pengajuan Izin",
+        group: "HRMS (SDM)",
+        path: "/operasional/hrms/leaves",
+        icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      },
+      {
+        name: "Kinerja & SP",
+        group: "HRMS (SDM)",
+        path: "/operasional/hrms/performance",
+        icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      },
+      {
+        name: "Undian & Leaderboard",
+        group: "HRMS (SDM)",
+        path: "/operasional/hrms/lottery",
+        icon: "M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7",
       },
       {
         name: "Pengajuan Pembelian",
@@ -297,6 +375,9 @@ const DashboardLayout = ({ children, role }) => {
   const currentMenu = menuItems[role] || [];
 
   const isActive = (path) => {
+    if (path === "/admin/hrms" || path === "/operasional/hrms") {
+      return location.pathname === path;
+    }
     return (
       location.pathname === path || location.pathname.startsWith(path + "/")
     );
@@ -336,39 +417,88 @@ const DashboardLayout = ({ children, role }) => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto py-4">
-            {currentMenu.map((item, index) => (
-              <Link
-                key={index}
-                to={item.path}
-                className={`flex items-center space-x-3 px-4 py-3 mx-2 rounded-lg transition ${
-                  isActive(item.path)
-                    ? "bg-primary-50 text-primary-600 font-semibold"
-                    : "text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                <svg
-                  className={`w-6 h-6 flex-shrink-0 ${
-                    isActive(item.path) ? "text-primary-600" : "text-gray-500"
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d={item.icon}
-                  />
-                </svg>
-                <span
-                  className={`${sidebarOpen ? "inline" : "hidden"} md:inline`}
-                >
-                  {item.name}
-                </span>
-              </Link>
-            ))}
+          <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-2">
+            {(() => {
+              const getGroupName = (item) => {
+                if (item.group) return item.group;
+                const p = item.path || "";
+                if (p.includes("/hrms")) return "HRMS (SDM)";
+                if (p.includes("/orders") || p.includes("/equipment") || p.includes("/checklist") || p.includes("/auto-design") || p.includes("/packaging") || p.includes("/reviews")) return "Operasional & Pesanan";
+                if (p.includes("/cash-flow") || p.includes("/laba-rugi") || p.includes("/neraca") || p.includes("/inventory") || p.includes("/purchases") || p.includes("/stock-opname")) return "Keuangan & Persediaan";
+                if (p.includes("/products") || p.includes("/categories") || p.includes("/vouchers") || p.includes("/marketing") || p.includes("/commission")) return "Produk & Pemasaran";
+                if (p.includes("/users") || p.includes("/settings")) return "Pengaturan & User";
+                return "Utama";
+              };
+              const groups = [];
+              const map = new Map();
+              currentMenu.forEach((item) => {
+                const g = getGroupName(item);
+                if (!map.has(g)) {
+                  const arr = [];
+                  map.set(g, arr);
+                  groups.push([g, arr]);
+                }
+                map.get(g).push(item);
+              });
+
+              return groups.map(([groupName, items]) => {
+                const hasActive = items.some((it) => isActive(it.path));
+                const isCollapsed = collapsedGroups[groupName] ?? (!hasActive && groups.length > 2 && groupName !== "Utama");
+                return (
+                  <div key={groupName} className="border border-gray-100 rounded-xl bg-gray-50/60 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(groupName)}
+                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-gray-600 hover:bg-gray-100"
+                    >
+                      <span className={`${sidebarOpen ? "inline" : "hidden"} md:inline truncate`}>{groupName}</span>
+                      <span className={`${sidebarOpen ? "inline" : "hidden"} md:inline text-gray-400`}>
+                        {isCollapsed ? "+" : "−"}
+                      </span>
+                    </button>
+                    {!isCollapsed && (
+                      <div className="px-1.5 pb-1.5 space-y-0.5">
+                        {items.map((item) => (
+                          <Link
+                            key={item.path}
+                            to={item.path}
+                            onClick={() => {
+                              if (window.innerWidth < 768) {
+                                setSidebarOpen(false);
+                              }
+                            }}
+                            className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm transition ${
+                              isActive(item.path)
+                                ? "bg-primary-50 text-primary-600 font-semibold"
+                                : "text-gray-700 hover:bg-white"
+                            }`}
+                          >
+                            <svg
+                              className={`w-5 h-5 flex-shrink-0 ${
+                                isActive(item.path) ? "text-primary-600" : "text-gray-500"
+                              }`}
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d={item.icon}
+                              />
+                            </svg>
+                            <span className={`${sidebarOpen ? "inline" : "hidden"} md:inline truncate`}>
+                              {item.name}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              });
+            })()}
           </nav>
 
           {/* User Section */}
