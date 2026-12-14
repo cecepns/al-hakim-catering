@@ -5,8 +5,8 @@ import { useAuth } from "../context/AuthContext";
 const DashboardLayout = ({ children, role }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState({});
-  const toggleGroup = (groupName) => {
-    setCollapsedGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
+  const toggleGroup = (groupName, currentCollapsed) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupName]: !currentCollapsed }));
   };
   const location = useLocation();
   const navigate = useNavigate();
@@ -448,8 +448,8 @@ const DashboardLayout = ({ children, role }) => {
                   <div key={groupName} className="border border-gray-100 rounded-xl bg-gray-50/60 overflow-hidden">
                     <button
                       type="button"
-                      onClick={() => toggleGroup(groupName)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-gray-600 hover:bg-gray-100"
+                      onClick={() => toggleGroup(groupName, isCollapsed)}
+                      className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-gray-600 hover:bg-gray-100 cursor-pointer"
                     >
                       <span className={`${sidebarOpen ? "inline" : "hidden"} md:inline truncate`}>{groupName}</span>
                       <span className={`${sidebarOpen ? "inline" : "hidden"} md:inline text-gray-400`}>
