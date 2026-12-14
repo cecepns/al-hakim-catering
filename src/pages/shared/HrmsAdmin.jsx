@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { jsPDF } from 'jspdf';
+import AsyncSelect from 'react-select/async';
 import {
   Users,
   Clock,
@@ -388,6 +389,23 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
         toast.error('Gagal menyimpan pemenang');
       }
     }, 3500);
+  };
+
+  const loadUserOptions = async (inputValue) => {
+    try {
+      const res = await userAPI.getAll({
+        search: inputValue?.trim() || undefined,
+        limit: 25,
+      });
+      const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+      return list.map((u) => ({
+        value: String(u.id),
+        label: `${u.name} (${u.role}) - ${u.email}`,
+        user: u,
+      }));
+    } catch {
+      return [];
+    }
   };
 
   const sectionTitles = {
@@ -1238,11 +1256,34 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
               <h3 className="text-lg font-bold">{editingEmp ? 'Edit Karyawan' : 'Tambah Karyawan'}</h3>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Hubungkan Akun Login (User)</label>
-                <select
-                  value={empForm.user_id || ''}
-                  onChange={(e) => {
-                    const uid = e.target.value;
-                    const found = users.find((u) => String(u.id) === String(uid));
+                <AsyncSelect
+                  cacheOptions
+                  defaultOptions={users.map((u) => ({
+                    value: String(u.id),
+                    label: `${u.name} (${u.role}) - ${u.email}`,
+                    user: u,
+                  }))}
+                  loadOptions={loadUserOptions}
+                  isClearable
+                  placeholder="Cari nama / email user..."
+                  noOptionsMessage={() => 'User tidak ditemukan'}
+                  value={
+                    empForm.user_id
+                      ? users
+                          .filter((u) => String(u.id) === String(empForm.user_id))
+                          .map((u) => ({
+                            value: String(u.id),
+                            label: `${u.name} (${u.role}) - ${u.email}`,
+                            user: u,
+                          }))[0] || {
+                          value: String(empForm.user_id),
+                          label: `User #${empForm.user_id}`,
+                        }
+                      : null
+                  }
+                  onChange={(option) => {
+                    const uid = option ? option.value : '';
+                    const found = option?.user;
                     setEmpForm((prev) => ({
                       ...prev,
                       user_id: uid,
@@ -1251,15 +1292,8 @@ const HrmsAdmin = ({ role: propRole, section = 'dashboard' }) => {
                       position_division: prev.position_division || found?.role || '',
                     }));
                   }}
-                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
-                >
-                  <option value="">-- Tidak dihubungkan / Pilih User --</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.role}) - {u.email}
-                    </option>
-                  ))}
-                </select>
+                  className="text-sm"
+                />
               </div>
               <input
                 type="text"
