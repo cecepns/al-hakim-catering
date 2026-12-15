@@ -148,7 +148,7 @@ const renderTasyakurVariantCanvas = async ({
 
   const W = canvas.width;
   const H = canvas.height;
-  const centerX = W * 0.54;
+  const centerX = W * 0.50;
 
   ctx.textAlign = 'center';
 
