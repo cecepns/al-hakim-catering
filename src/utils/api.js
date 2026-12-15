@@ -361,5 +361,14 @@ export const hrmsAPI = {
   getLeaderboard: () => api.get('/hrms/leaderboard'),
 };
 
+export const orderDesignAPI = {
+  getByOrder: (orderId) => api.get(`/orders/${orderId}/design-files`),
+  uploadForOrder: (orderId, formData) =>
+    api.post(`/orders/${orderId}/design-files`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  deleteFile: (orderId, fileId) => api.delete(`/orders/${orderId}/design-files/${fileId}`),
+};
+
 export default api;
 

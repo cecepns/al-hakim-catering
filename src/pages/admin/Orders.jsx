@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Pin, PinOff, AlertCircle, Search } from 'lucide-react';
-import { orderAPI } from '../../utils/api';
+import { orderAPI, orderDesignAPI } from '../../utils/api';
 import { formatRupiah } from '../../utils/formatHelper';
 import DashboardLayout from '../../components/DashboardLayout';
 import InvoiceModal from '../../components/InvoiceModal';
@@ -304,6 +304,9 @@ const AdminOrders = () => {
                       Status
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">
+                      File
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">
                       Aksi
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">
@@ -458,6 +461,44 @@ const AdminOrders = () => {
                         >
                           {order.status}
                         </span>
+                      </td>
+                      <td className="px-4 py-4 text-xs">
+                        {Array.isArray(order.design_files) && order.design_files.length > 0 ? (
+                          <div className="space-y-1 max-w-[180px]">
+                            {order.design_files.map((f) => (
+                              <div key={f.id} className="flex items-center gap-1.5">
+                                <a
+                                  href={`https://api.kingcreativestudio.my.id/al-hakim${f.file_url}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download={f.file_name}
+                                  className="text-purple-700 hover:underline truncate flex-1"
+                                  title={f.file_name}
+                                >
+                                  ⬇ {f.file_name}
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!window.confirm(`Hapus file "${f.file_name}"?`)) return;
+                                    try {
+                                      await orderDesignAPI.deleteFile(order.id, f.id);
+                                      fetchOrders();
+                                    } catch {
+                                      alert('Gagal menghapus file');
+                                    }
+                                  }}
+                                  className="text-red-600 hover:text-red-800 font-bold"
+                                  title="Hapus file"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">

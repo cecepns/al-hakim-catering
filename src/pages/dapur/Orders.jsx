@@ -248,6 +248,9 @@ const DapurOrders = () => {
                       Status
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                      File
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                       Aksi
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
@@ -321,6 +324,28 @@ const DapurOrders = () => {
                         >
                           {order.status}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 text-xs">
+                        {Array.isArray(order.design_files) && order.design_files.length > 0 ? (
+                          <div className="space-y-1 max-w-[180px]">
+                            {order.design_files.map((f) => (
+                              <div key={f.id}>
+                                <a
+                                  href={`https://api.kingcreativestudio.my.id/al-hakim${f.file_url}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download={f.file_name}
+                                  className="text-purple-700 hover:underline truncate block"
+                                  title={f.file_name}
+                                >
+                                  ⬇ {f.file_name}
+                                </a>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {order.status === 'dibuat' && (

@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { jsPDF } from 'jspdf';
+import AsyncSelect from 'react-select/async';
 import { toast } from 'react-toastify';
-import { FileDown, Sparkles, Upload, CheckSquare, Square, Eye } from 'lucide-react';
+import { FileDown, Sparkles, Upload, CheckSquare, Square, Eye, Save } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
+import { orderAPI, orderDesignAPI } from '../../utils/api';
+import { formatRupiah } from '../../utils/formatHelper';
 import aqiqahTemplate from '../../assets/template/aqiqah.png';
 import tasyakurTemplate from '../../assets/template/tasyakur.png';
 
@@ -126,7 +129,14 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
   return canvas.toDataURL('image/jpeg', 0.92);
 };
 
-const renderTasyakurVariantCanvas = async ({ variant, childName, parentName, formattedDate }) => {
+const renderTasyakurVariantCanvas = async ({
+  variant,
+  childName,
+  parentName,
+  formattedDate,
+  pilihKambingSendiri,
+  pilihSembelihSendiri,
+}) => {
   const bg = await loadImage(tasyakurTemplate);
   const canvas = document.createElement('canvas');
   canvas.width = bg.width || 1200;
@@ -180,6 +190,15 @@ const renderTasyakurVariantCanvas = async ({ variant, childName, parentName, for
     ctx.font = `bold ${Math.round(W * 0.025)}px Arial, sans-serif`;
     ctx.fillText(`Orang tua: ${parentName || '-'}`, centerX, H * 0.49);
     ctx.fillText(`Tanggal Acara: ${formattedDate}`, centerX, H * 0.57);
+
+    const extraNotes = [];
+    if (pilihKambingSendiri) extraNotes.push('Pilih kambing sendiri');
+    if (pilihSembelihSendiri) extraNotes.push('Pilih & Sembelih kambing sendiri');
+    if (extraNotes.length > 0) {
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = `bold ${Math.round(W * 0.022)}px Arial, sans-serif`;
+      ctx.fillText(`Catatan: ${extraNotes.join(' | ')}`, centerX, H * 0.65);
+    }
   } else {
     // label produksi
     ctx.fillStyle = '#ffffff';
@@ -224,6 +243,9 @@ const AutoDesign = ({ role: propRole }) => {
   const { user } = useAuth();
   const effectiveRole = propRole || user?.role || 'admin';
 
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [pilihKambingSendiri, setPilihKambingSendiri] = useState(false);
+  const [pilihSembelihSendiri, setPilihSembelihSendiri] = useState(false);
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -249,7 +271,24 @@ const AutoDesign = ({ role: propRole }) => {
     setSelected((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleGenerate = async (downloadPdf = true) => {
+  const loadOrderOptions = async (inputValue) => {
+    try {
+      const res = await orderAPI.getAll({
+        search: inputValue?.trim() || undefined,
+        limit: 20,
+      });
+      const list = res.data?.data || (Array.isArray(res.data) ? res.data : []);
+      return list.map((o) => ({
+        value: o.id,
+        label: `#${o.id} - ${o.guest_customer_name || o.customer_name || 'Pelanggan'} (${o.status})`,
+        order: o,
+      }));
+    } catch {
+      return [];
+    }
+  };
+
+  const handleGenerate = async (mode = 'download') => {
     if (!childName.trim() || !parentName.trim() || !eventDate) {
       toast.error('Nama anak, nama orang tua, dan tanggal acara wajib diisi');
       return;
@@ -269,10 +308,30 @@ const AutoDesign = ({ role: propRole }) => {
       const previews = [];
       let isFirstPage = true;
 
-      const nextPage = () => {
-        if (!isFirstPage) doc.addPage();
+      const nextPage = (orientation = 'portrait') => {
+        if (!isFirstPage) {
+          doc.addPage('a4', orientation);
+        } else if (orientation === 'landscape') {
+          doc.deletePage(1);
+          doc.addPage('a4', 'landscape');
+        }
         isFirstPage = false;
       };
+
+      // Lembar pertama: Faktur Pesanan jika pesanan dipilih
+      if (selectedOrder?.order) {
+        const ord = selectedOrder.order;
+        nextPage('portrait');
+        doc.setFontSize(16);
+        doc.text(`FAKTUR / RINGKASAN PESANAN #${ord.id}`, 14, 20);
+        doc.setFontSize(11);
+        doc.text(`Pelanggan: ${ord.guest_customer_name || ord.customer_name || '-'}`, 14, 32);
+        doc.text(`No. WA / Telp: ${ord.guest_wa_number_1 || ord.customer_phone || '-'}`, 14, 39);
+        doc.text(`Tanggal Acara: ${ord.guest_event_date ? formatEventDateWithDay(String(ord.guest_event_date).slice(0, 10)) : formattedDate}`, 14, 46);
+        doc.text(`Alamat: ${ord.delivery_address || '-'}`, 14, 53, { maxWidth: 180 });
+        doc.text(`Total Tagihan: Rp ${formatRupiah(ord.final_amount || 0)} (${ord.payment_status || '-'})`, 14, 72);
+        doc.text(`Data Desain: ${childName} | Ortu: ${parentName}`, 14, 82);
+      }
 
       if (selected.sertifikat) {
         const img = await renderCertificateCanvas({
@@ -306,10 +365,14 @@ const AutoDesign = ({ role: propRole }) => {
           childName,
           parentName,
           formattedDate,
+          pilihKambingSendiri,
+          pilihSembelihSendiri,
         });
-        previews.push({ title: 'Kartu Sembelih Kambing (1 Lembar isi 8)', img });
-        nextPage();
-        addGrid8ToPdf(doc, img);
+        previews.push({ title: 'Kartu Sembelih Kambing (1 Lembar A4 Penuh)', img });
+        nextPage('landscape');
+        const pw = doc.internal.pageSize.getWidth();
+        const ph = doc.internal.pageSize.getHeight();
+        doc.addImage(img, 'JPEG', 0, 0, pw, ph);
       }
 
       if (selected.label) {
@@ -326,10 +389,23 @@ const AutoDesign = ({ role: propRole }) => {
 
       setPreviewImages(previews);
 
-      if (downloadPdf) {
-        const safeName = childName.trim().replace(/[^a-zA-Z0-9_-]+/g, '-');
-        doc.save(`Desain-Aqiqah-${safeName || 'Otomatis'}.pdf`);
-        toast.success(`PDF berhasil dibuat (${chosenKeys.length} lembar)!`);
+      const safeName = childName.trim().replace(/[^a-zA-Z0-9_-]+/g, '-');
+      const fileName = `Desain-Aqiqah-${safeName || 'Otomatis'}.pdf`;
+
+      if (mode === 'save_order') {
+        if (!selectedOrder?.value) {
+          toast.error('Pilih pesanan terlebih dahulu untuk menyimpan file ke pesanan');
+          return;
+        }
+        const pdfBlob = doc.output('blob');
+        const fd = new FormData();
+        fd.append('file', pdfBlob, fileName);
+        fd.append('file_name', fileName);
+        await orderDesignAPI.uploadForOrder(selectedOrder.value, fd);
+        toast.success(`File PDF berhasil disimpan ke Pesanan #${selectedOrder.value}!`);
+      } else if (mode === 'download' || mode === true) {
+        doc.save(fileName);
+        toast.success(`PDF berhasil dibuat (${chosenKeys.length} desain)!`);
       } else {
         toast.success('Preview desain berhasil diperbarui');
       }
@@ -344,7 +420,7 @@ const AutoDesign = ({ role: propRole }) => {
   const designOptions = [
     { key: 'sertifikat', label: 'Sertifikat Aqiqah', desc: '1 lembar A4 penuh + foto anak' },
     { key: 'ucapan', label: 'Kartu Ucapan (Tasyakuran)', desc: '1 lembar A4 isi 8 gambar' },
-    { key: 'sembelih', label: 'Kartu Sembelih Kambing', desc: '1 lembar A4 isi 8 gambar' },
+    { key: 'sembelih', label: 'Kartu Sembelih Kambing', desc: '1 lembar A4 penuh' },
     { key: 'label', label: 'Label Produksi', desc: '1 lembar A4 isi 8 gambar' },
   ];
 
@@ -364,6 +440,27 @@ const AutoDesign = ({ role: propRole }) => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 bg-white rounded-xl shadow p-6 space-y-4">
             <h2 className="text-lg font-semibold text-gray-900">Data Acara Aqiqah</h2>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Pilih Pesanan (Opsional)
+              </label>
+              <AsyncSelect
+                cacheOptions
+                defaultOptions
+                loadOptions={loadOrderOptions}
+                isClearable
+                value={selectedOrder}
+                onChange={(opt) => {
+                  setSelectedOrder(opt);
+                  if (opt?.order?.guest_event_date) {
+                    setEventDate(String(opt.order.guest_event_date).slice(0, 10));
+                  }
+                }}
+                placeholder="Cari #ID atau nama pemesan..."
+                className="text-sm"
+              />
+            </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Nama Anak *</label>
@@ -450,11 +547,46 @@ const AutoDesign = ({ role: propRole }) => {
               </div>
             </div>
 
+            {selected.sembelih && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-1.5 text-xs">
+                <p className="font-semibold text-amber-900">Opsi Kartu Sembelih Kambing:</p>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pilihKambingSendiri}
+                    onChange={(e) => setPilihKambingSendiri(e.target.checked)}
+                    className="rounded text-purple-700"
+                  />
+                  <span>Pilih kambing sendiri</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pilihSembelihSendiri}
+                    onChange={(e) => setPilihSembelihSendiri(e.target.checked)}
+                    className="rounded text-purple-700"
+                  />
+                  <span>Pilih &amp; Sembelih kambing sendiri</span>
+                </label>
+              </div>
+            )}
+
             <div className="flex flex-col gap-2 pt-2">
+              {selectedOrder && (
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={() => handleGenerate('save_order')}
+                  className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 px-4 rounded-lg hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  {generating ? 'Menyimpan...' : `Simpan PDF ke Pesanan #${selectedOrder.value}`}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={generating}
-                onClick={() => handleGenerate(true)}
+                onClick={() => handleGenerate('download')}
                 className="w-full inline-flex items-center justify-center gap-2 bg-purple-700 text-white py-2.5 px-4 rounded-lg hover:bg-purple-800 font-semibold text-sm disabled:opacity-50"
               >
                 <FileDown className="w-4 h-4" />
@@ -463,7 +595,7 @@ const AutoDesign = ({ role: propRole }) => {
               <button
                 type="button"
                 disabled={generating}
-                onClick={() => handleGenerate(false)}
+                onClick={() => handleGenerate('preview')}
                 className="w-full inline-flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-200 font-medium text-sm disabled:opacity-50"
               >
                 <Eye className="w-4 h-4" />

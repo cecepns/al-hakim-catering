@@ -1213,9 +1213,9 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
         whereClauses.push('o.status IN (?, ?)');
         baseParams.push('dibuat', 'diproses');
       } else if (role === 'kurir') {
-        // Kurir sees orders ready to ship: siap-kirim, dikirim
-        whereClauses.push('o.status IN (?, ?)');
-        baseParams.push('siap-kirim', 'dikirim');
+        // Kurir sees orders being processed by dapur, ready to ship, and in delivery
+        whereClauses.push('o.status IN (?, ?, ?)');
+        baseParams.push('diproses', 'siap-kirim', 'dikirim');
       } else if (role === 'operasional') {
         // Operasional sees all orders (admin-like view)
         // No additional filter needed
@@ -1269,6 +1269,26 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
 
     const dataParams = [...baseParams, limitInt, offset];
     const [orders] = await pool.query(dataQuery, dataParams);
+
+    if (orders.length > 0) {
+      try {
+        const orderIds = orders.map((o) => o.id);
+        const [files] = await pool.query(
+          `SELECT * FROM order_design_files WHERE order_id IN (${orderIds.map(() => '?').join(',')}) ORDER BY created_at DESC`,
+          orderIds
+        );
+        const filesMap = new Map();
+        files.forEach((f) => {
+          if (!filesMap.has(f.order_id)) filesMap.set(f.order_id, []);
+          filesMap.get(f.order_id).push(f);
+        });
+        orders.forEach((o) => {
+          o.design_files = filesMap.get(o.id) || [];
+        });
+      } catch {
+        // ignore if table not ready
+      }
+    }
 
     res.json({
       data: orders,
@@ -3245,6 +3265,26 @@ app.get('/api/commission/orders', authenticateToken, authorizeRole('marketing'),
 
     const dataParams = [...baseParams, limitInt, offset];
     const [orders] = await pool.query(dataQuery, dataParams);
+
+    if (orders.length > 0) {
+      try {
+        const orderIds = orders.map((o) => o.id);
+        const [files] = await pool.query(
+          `SELECT * FROM order_design_files WHERE order_id IN (${orderIds.map(() => '?').join(',')}) ORDER BY created_at DESC`,
+          orderIds
+        );
+        const filesMap = new Map();
+        files.forEach((f) => {
+          if (!filesMap.has(f.order_id)) filesMap.set(f.order_id, []);
+          filesMap.get(f.order_id).push(f);
+        });
+        orders.forEach((o) => {
+          o.design_files = filesMap.get(o.id) || [];
+        });
+      } catch {
+        // ignore if table not ready
+      }
+    }
 
     res.json({
       data: orders,
@@ -8797,6 +8837,15 @@ async function ensureHrmsSchema(pool) {
       drawn_by INT NULL,
       won_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS order_design_files (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      order_id INT NOT NULL,
+      file_name VARCHAR(255) NOT NULL,
+      file_url VARCHAR(500) NOT NULL,
+      created_by INT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_odf_order (order_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ];
 
   for (const sql of statements) {
@@ -9510,6 +9559,46 @@ app.get('/api/hrms/dashboard', authenticateToken, async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ message: 'Gagal memuat dashboard HRMS' });
+  }
+});
+
+// ========================================
+// ORDER DESIGN FILES (DESAIN OTOMATIS PDF)
+// ========================================
+app.get('/api/orders/:id/design-files', authenticateToken, async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT * FROM order_design_files WHERE order_id = ? ORDER BY created_at DESC',
+      [req.params.id]
+    );
+    res.json(rows);
+  } catch (e) {
+    res.status(500).json({ message: 'Gagal memuat file desain pesanan' });
+  }
+});
+
+app.post('/api/orders/:id/design-files', authenticateToken, authorizeRole('admin', 'operasional'), upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'File PDF wajib diupload' });
+    const fileUrl = `/uploads/${req.file.filename}`;
+    const fileName = req.body.file_name || req.file.originalname || req.file.filename;
+    const [ins] = await pool.query(
+      'INSERT INTO order_design_files (order_id, file_name, file_url, created_by) VALUES (?, ?, ?, ?)',
+      [req.params.id, fileName, fileUrl, req.user.id]
+    );
+    const [rows] = await pool.query('SELECT * FROM order_design_files WHERE id = ?', [ins.insertId]);
+    res.status(201).json(rows[0]);
+  } catch (e) {
+    res.status(500).json({ message: 'Gagal menyimpan file desain ke pesanan' });
+  }
+});
+
+app.delete('/api/orders/:id/design-files/:fileId', authenticateToken, authorizeRole('admin'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM order_design_files WHERE id = ? AND order_id = ?', [req.params.fileId, req.params.id]);
+    res.json({ message: 'File desain berhasil dihapus' });
+  } catch (e) {
+    res.status(500).json({ message: 'Gagal menghapus file desain' });
   }
 });
 

@@ -22,6 +22,7 @@ const HrmsEmployee = ({ role: propRole }) => {
   const [photo, setPhoto] = useState(null);
   const [coords, setCoords] = useState({ lat: '', lng: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [liveElapsed, setLiveElapsed] = useState('00:00:00');
 
   const [leaveForm, setLeaveForm] = useState({
     leave_type: 'izin_pribadi',
@@ -74,6 +75,38 @@ const HrmsEmployee = ({ role: propRole }) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayAtt = attendances.find(
+    (a) => String(a.attendance_date).slice(0, 10) === todayStr
+  );
+
+  useEffect(() => {
+    if (!todayAtt?.clock_in_time) {
+      setLiveElapsed('00:00:00');
+      return;
+    }
+    const startMs = new Date(todayAtt.clock_in_time).getTime();
+    const formatDuration = (ms) => {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    };
+
+    if (todayAtt.clock_out_time) {
+      const endMs = new Date(todayAtt.clock_out_time).getTime();
+      setLiveElapsed(formatDuration(endMs - startMs));
+      return;
+    }
+
+    setLiveElapsed(formatDuration(Date.now() - startMs));
+    const timer = setInterval(() => {
+      setLiveElapsed(formatDuration(Date.now() - startMs));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [todayAtt?.clock_in_time, todayAtt?.clock_out_time]);
 
   const handleClock = async (type) => {
     if (!emp?.id) return toast.error('Profil karyawan belum siap');
@@ -144,6 +177,23 @@ const HrmsEmployee = ({ role: propRole }) => {
             <Clock className="w-5 h-5 text-purple-700" />
             Absensi Masuk &amp; Pulang (Selfie + GPS)
           </h2>
+
+          {todayAtt?.clock_in_time && (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+              <div>
+                <p className="text-xs font-semibold text-purple-800 uppercase">
+                  {todayAtt.clock_out_time ? 'Total Durasi Kerja Hari Ini (Selesai)' : 'Durasi Kerja Berjalan (Live)'}
+                </p>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Masuk: {new Date(todayAtt.clock_in_time).toLocaleTimeString('id-ID')}
+                  {todayAtt.clock_out_time ? ` • Pulang: ${new Date(todayAtt.clock_out_time).toLocaleTimeString('id-ID')}` : ''}
+                </p>
+              </div>
+              <div className="text-2xl font-mono font-bold text-purple-900 tracking-wider">
+                {liveElapsed}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-4">
             <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-purple-400 rounded-lg cursor-pointer hover:bg-purple-50 text-sm text-purple-800 font-medium">
