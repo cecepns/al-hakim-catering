@@ -56,7 +56,13 @@ const wrapText = (ctx, text, x, y, maxWidth, lineHeight) => {
   return curY;
 };
 
-const renderCertificateCanvas = async ({ childName, parentName, formattedDate, photoDataUrl }) => {
+const DEFAULT_CERT_DOA =
+  'Semoga tumbuh jadi sosok yang positif vibes-nya dan mantap masa depannya. Gak gampang baper, rajin ibadah, sukses dunia akhirat, dan bahagiain orang tua, tanpa bikin drama.';
+
+const DEFAULT_TASYAKUR_DOA =
+  'Semoga Allah SWT menjadikan ananda sebagai anak yang saleh/salihah, sehat, cerdas, berbakti kepada orang tua, serta membawa kebahagiaan dan keberkahan bagi keluarga.';
+
+const renderCertificateCanvas = async ({ childName, parentName, formattedDate, photoDataUrl, customDoa }) => {
   const bg = await loadImage(aqiqahTemplate);
   const canvas = document.createElement('canvas');
   canvas.width = bg.width || 1240;
@@ -118,8 +124,7 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
 
   ctx.fillStyle = '#374151';
   ctx.font = `${Math.round(W * 0.0165)}px Arial, sans-serif`;
-  const doa =
-    'Semoga tumbuh jadi sosok yang positif vibes-nya dan mantap masa depannya. Gak gampang baper, rajin ibadah, sukses dunia akhirat, dan bahagiain orang tua, tanpa bikin drama.';
+  const doa = customDoa || DEFAULT_CERT_DOA;
   const afterDoaY = wrapText(ctx, doa, centerX, infoStartY + H * 0.11, W * 0.38, Math.round(W * 0.023));
 
   ctx.fillStyle = '#4c1d95';
@@ -136,6 +141,7 @@ const renderTasyakurVariantCanvas = async ({
   formattedDate,
   pilihKambingSendiri,
   pilihSembelihSendiri,
+  customDoa,
 }) => {
   const bg = await loadImage(tasyakurTemplate);
   const canvas = document.createElement('canvas');
@@ -172,8 +178,7 @@ const renderTasyakurVariantCanvas = async ({
 
     ctx.fillStyle = '#374151';
     ctx.font = `${Math.round(W * 0.0165)}px Arial, sans-serif`;
-    const doa =
-      'Semoga Allah SWT menjadikan ananda sebagai anak yang saleh/salihah, sehat, cerdas, berbakti kepada orang tua, serta membawa kebahagiaan dan keberkahan bagi keluarga.';
+    const doa = customDoa || DEFAULT_TASYAKUR_DOA;
     const endY = wrapText(ctx, doa, W * 0.49, H * 0.58, W * 0.38, Math.round(W * 0.024));
     ctx.font = `italic bold ${Math.round(W * 0.018)}px Arial, sans-serif`;
     ctx.fillText("Aamiin ya Rabbal 'Alamin.", W * 0.49, endY + H * 0.01);
@@ -246,6 +251,8 @@ const AutoDesign = ({ role: propRole }) => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [pilihKambingSendiri, setPilihKambingSendiri] = useState(false);
   const [pilihSembelihSendiri, setPilihSembelihSendiri] = useState(false);
+  const [customCertDoa, setCustomCertDoa] = useState(DEFAULT_CERT_DOA);
+  const [customTasyakurDoa, setCustomTasyakurDoa] = useState(DEFAULT_TASYAKUR_DOA);
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -339,6 +346,7 @@ const AutoDesign = ({ role: propRole }) => {
           parentName,
           formattedDate,
           photoDataUrl,
+          customDoa: customCertDoa,
         });
         previews.push({ title: 'Sertifikat Aqiqah (1 Lembar Penuh)', img });
         nextPage();
@@ -353,6 +361,7 @@ const AutoDesign = ({ role: propRole }) => {
           childName,
           parentName,
           formattedDate,
+          customDoa: customTasyakurDoa,
         });
         previews.push({ title: 'Kartu Ucapan Tasyakuran (1 Lembar isi 8)', img });
         nextPage();
@@ -570,6 +579,32 @@ const AutoDesign = ({ role: propRole }) => {
                 </label>
               </div>
             )}
+
+            <div className="pt-2 border-t space-y-3">
+              <p className="text-sm font-semibold text-gray-800">Edit Teks Doa Desain (Opsional):</p>
+              {selected.sertifikat && (
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Teks Doa Sertifikat Aqiqah</label>
+                  <textarea
+                    rows={3}
+                    value={customCertDoa}
+                    onChange={(e) => setCustomCertDoa(e.target.value)}
+                    className="w-full px-2.5 py-1.5 border rounded-lg text-xs"
+                  />
+                </div>
+              )}
+              {selected.ucapan && (
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Teks Doa Kartu Ucapan Tasyakuran</label>
+                  <textarea
+                    rows={3}
+                    value={customTasyakurDoa}
+                    onChange={(e) => setCustomTasyakurDoa(e.target.value)}
+                    className="w-full px-2.5 py-1.5 border rounded-lg text-xs"
+                  />
+                </div>
+              )}
+            </div>
 
             <div className="flex flex-col gap-2 pt-2">
               {selectedOrder && (
