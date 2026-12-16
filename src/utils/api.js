@@ -356,6 +356,7 @@ export const hrmsAPI = {
   createPrize: (data) => api.post('/hrms/prizes', data),
   deletePrize: (id) => api.delete(`/hrms/prizes/${id}`),
   drawLottery: (data) => api.post('/hrms/lottery/draw', data),
+  getLotteryLiveState: () => api.get('/hrms/lottery/live-state'),
   resetLottery: () => api.post('/hrms/lottery/reset'),
   getWinners: () => api.get('/hrms/lottery/winners'),
   getLeaderboard: () => api.get('/hrms/leaderboard'),

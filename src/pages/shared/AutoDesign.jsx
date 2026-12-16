@@ -62,7 +62,15 @@ const DEFAULT_CERT_DOA =
 const DEFAULT_TASYAKUR_DOA =
   'Semoga Allah SWT menjadikan ananda sebagai anak yang saleh/salihah, sehat, cerdas, berbakti kepada orang tua, serta membawa kebahagiaan dan keberkahan bagi keluarga.';
 
-const renderCertificateCanvas = async ({ childName, parentName, formattedDate, photoDataUrl, customDoa }) => {
+const renderCertificateCanvas = async ({
+  childName,
+  parentName,
+  formattedDate,
+  photoDataUrl,
+  customTitle,
+  customIntro,
+  customDoa,
+}) => {
   const bg = await loadImage(aqiqahTemplate);
   const canvas = document.createElement('canvas');
   canvas.width = bg.width || 1240;
@@ -76,60 +84,69 @@ const renderCertificateCanvas = async ({ childName, parentName, formattedDate, p
   const H = canvas.height;
   const centerX = W / 2;
 
+  // Judul kuning dengan outline ungu (seperti contoh)
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#4c1d95';
-  ctx.font = `bold ${Math.round(W * 0.04)}px Arial, sans-serif`;
-  ctx.fillText('SERTIFIKAT AQIQAH', centerX, H * 0.215);
+  ctx.font = `900 ${Math.round(W * 0.068)}px Arial, sans-serif`;
+  ctx.lineWidth = Math.round(W * 0.012);
+  ctx.strokeStyle = '#5d0aa5';
+  ctx.strokeText(customTitle || 'SERTIFIKAT AQIQAH', centerX, H * 0.215);
+  ctx.fillStyle = '#facc15';
+  ctx.fillText(customTitle || 'SERTIFIKAT AQIQAH', centerX, H * 0.215);
 
-  ctx.fillStyle = '#1f2937';
-  ctx.font = `600 ${Math.round(W * 0.023)}px Arial, sans-serif`;
-  ctx.fillText('Yeay! Telah dilaksanakan Aqiqah ananda:', centerX, H * 0.255);
-
-  ctx.fillStyle = '#5d0aa5';
-  ctx.font = `bold ${Math.round(W * 0.04)}px Arial, sans-serif`;
-  ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.302);
-
-  // Foto anak (lingkaran/rounded)
-  const photoSize = W * 0.16;
-  const photoY = H * 0.325;
-  if (photoDataUrl) {
+  const hasPhoto = Boolean(photoDataUrl);
+  if (hasPhoto) {
     try {
       const photoImg = await loadImage(photoDataUrl);
+      const pw = W * 0.22;
+      const ph = W * 0.26;
+      const px = W * 0.07;
+      const py = H * 0.255;
       ctx.save();
       ctx.beginPath();
-      ctx.arc(centerX, photoY + photoSize / 2, photoSize / 2, 0, Math.PI * 2);
+      ctx.ellipse(px + pw / 2, py + ph / 2, pw / 2, ph / 2, 0, 0, Math.PI * 2);
       ctx.closePath();
       ctx.clip();
-      ctx.drawImage(photoImg, centerX - photoSize / 2, photoY, photoSize, photoSize);
+      ctx.drawImage(photoImg, px, py, pw, ph);
       ctx.restore();
-      ctx.strokeStyle = '#7c3aed';
+      ctx.strokeStyle = '#6d28d9';
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(centerX, photoY + photoSize / 2, photoSize / 2, 0, Math.PI * 2);
+      ctx.ellipse(px + pw / 2, py + ph / 2, pw / 2, ph / 2, 0, 0, Math.PI * 2);
       ctx.stroke();
     } catch {
-      // ignore invalid photo
+      // ignore
     }
   }
 
-  const infoStartY = photoDataUrl ? H * 0.495 : H * 0.39;
+  const textX = hasPhoto ? W * 0.32 : centerX;
+  ctx.textAlign = hasPhoto ? 'left' : 'center';
+
   ctx.fillStyle = '#1f2937';
   ctx.font = `bold ${Math.round(W * 0.023)}px Arial, sans-serif`;
-  ctx.fillText(`Putra/i dari : ${parentName || '-'}`, centerX, infoStartY);
-  ctx.fillText(`Aqiqah Day : ${formattedDate}`, centerX, infoStartY + H * 0.034);
+  ctx.fillText(customIntro || 'Yeay! Telah dilaksanakan Aqiqah ananda:', textX, H * 0.27);
 
   ctx.fillStyle = '#6d28d9';
-  ctx.font = `bold ${Math.round(W * 0.024)}px Arial, sans-serif`;
-  ctx.fillText('Aqiqah? Done with love!', centerX, infoStartY + H * 0.075);
+  ctx.font = `bold ${Math.round(W * 0.038)}px Arial, sans-serif`;
+  ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), textX, H * 0.325);
 
-  ctx.fillStyle = '#374151';
-  ctx.font = `${Math.round(W * 0.0165)}px Arial, sans-serif`;
+  ctx.fillStyle = '#1f2937';
+  ctx.font = `bold ${Math.round(W * 0.021)}px Arial, sans-serif`;
+  ctx.fillText(`Putra/i dari : ${parentName || '-'}`, textX, H * 0.375);
+  ctx.fillText(`Aqiqah Day : ${formattedDate}`, textX, H * 0.415);
+
+  ctx.fillStyle = '#1f2937';
+  ctx.font = `bold ${Math.round(W * 0.021)}px Arial, sans-serif`;
+  ctx.fillText('Aqiqah? Done with love!', textX, H * 0.485);
+
+  ctx.fillStyle = '#1f2937';
+  ctx.font = `600 ${Math.round(W * 0.0175)}px Arial, sans-serif`;
   const doa = customDoa || DEFAULT_CERT_DOA;
-  const afterDoaY = wrapText(ctx, doa, centerX, infoStartY + H * 0.11, W * 0.38, Math.round(W * 0.023));
+  const doaMaxW = hasPhoto ? W * 0.56 : W * 0.44;
+  const afterDoaY = wrapText(ctx, doa, textX, H * 0.525, doaMaxW, Math.round(W * 0.024));
 
-  ctx.fillStyle = '#4c1d95';
-  ctx.font = `italic bold ${Math.round(W * 0.022)}px Arial, sans-serif`;
-  ctx.fillText("Aamiin ya Rabbal 'Alamin.", centerX, afterDoaY + H * 0.01);
+  ctx.fillStyle = '#1f2937';
+  ctx.font = `bold ${Math.round(W * 0.021)}px Arial, sans-serif`;
+  ctx.fillText("Aamiin ya Rabbal 'Alamin.", textX, afterDoaY + H * 0.012);
 
   return canvas.toDataURL('image/jpeg', 0.92);
 };
@@ -141,6 +158,8 @@ const renderTasyakurVariantCanvas = async ({
   formattedDate,
   pilihKambingSendiri,
   pilihSembelihSendiri,
+  customTitle,
+  customIntro,
   customDoa,
 }) => {
   const bg = await loadImage(tasyakurTemplate);
@@ -159,13 +178,16 @@ const renderTasyakurVariantCanvas = async ({
   ctx.textAlign = 'center';
 
   if (variant === 'ucapan') {
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `bold ${Math.round(W * 0.03)}px Arial, sans-serif`;
-    ctx.fillText('TASYAKURAN AQIQAH', W * 0.64, H * 0.19);
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#5d0aa5';
+    ctx.lineWidth = Math.round(W * 0.008);
+    ctx.font = `900 ${Math.round(W * 0.034)}px Arial, sans-serif`;
+    ctx.strokeText(customTitle || 'TASYAKURAN AQIQAH', W * 0.64, H * 0.18);
+    ctx.fillText(customTitle || 'TASYAKURAN AQIQAH', W * 0.64, H * 0.18);
 
     ctx.fillStyle = '#1f2937';
-    ctx.font = `600 ${Math.round(W * 0.023)}px Arial, sans-serif`;
-    ctx.fillText('Yeay! Telah dilaksanakan Syukuran Aqiqah anak kami:', centerX, H * 0.29);
+    ctx.font = `600 ${Math.round(W * 0.022)}px Arial, sans-serif`;
+    ctx.fillText(customIntro || 'Yeay! Telah dilaksanakan Syukuran Aqiqah anak kami:', centerX, H * 0.28);
 
     ctx.fillStyle = '#5d0aa5';
     ctx.font = `bold ${Math.round(W * 0.036)}px Arial, sans-serif`;
@@ -183,32 +205,51 @@ const renderTasyakurVariantCanvas = async ({
     ctx.font = `italic bold ${Math.round(W * 0.018)}px Arial, sans-serif`;
     ctx.fillText("Aamiin ya Rabbal 'Alamin.", W * 0.49, endY + H * 0.01);
   } else if (variant === 'sembelih') {
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `bold ${Math.round(W * 0.028)}px Arial, sans-serif`;
-    ctx.fillText('PENYEMBELIHAN KAMBING', W * 0.64, H * 0.19);
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#5d0aa5';
+    ctx.lineWidth = Math.round(W * 0.008);
+    ctx.font = `900 ${Math.round(W * 0.032)}px Arial, sans-serif`;
+    ctx.strokeText(customTitle || 'PENYEMBELIHAN KAMBING', W * 0.64, H * 0.18);
+    ctx.fillText(customTitle || 'PENYEMBELIHAN KAMBING', W * 0.64, H * 0.18);
 
     ctx.fillStyle = '#5d0aa5';
-    ctx.font = `bold ${Math.round(W * 0.038)}px Arial, sans-serif`;
+    ctx.font = `bold ${Math.round(W * 0.042)}px Arial, sans-serif`;
     ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.38);
 
     ctx.fillStyle = '#111827';
     ctx.font = `bold ${Math.round(W * 0.025)}px Arial, sans-serif`;
-    ctx.fillText(`Orang tua: ${parentName || '-'}`, centerX, H * 0.49);
-    ctx.fillText(`Tanggal Acara: ${formattedDate}`, centerX, H * 0.57);
+    ctx.fillText(`Putra/i dari: ${parentName || '-'}`, centerX, H * 0.49);
+    ctx.fillText(`Tgl acara: ${formattedDate}`, centerX, H * 0.57);
 
     const extraNotes = [];
-    if (pilihKambingSendiri) extraNotes.push('Pilih kambing sendiri');
-    if (pilihSembelihSendiri) extraNotes.push('Pilih & Sembelih kambing sendiri');
+    if (pilihKambingSendiri) extraNotes.push('PILIH KAMBING SENDIRI');
+    if (pilihSembelihSendiri) extraNotes.push('PILIH & SEMBELIH KAMBING SENDIRI');
     if (extraNotes.length > 0) {
-      ctx.fillStyle = '#b91c1c';
-      ctx.font = `bold ${Math.round(W * 0.022)}px Arial, sans-serif`;
-      ctx.fillText(`Catatan: ${extraNotes.join(' | ')}`, centerX, H * 0.65);
+      ctx.save();
+      ctx.translate(W * 0.14, H * 0.60);
+      ctx.rotate((-76 * Math.PI) / 180);
+      const boxW = H * 0.66;
+      const boxH = W * 0.14;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = Math.max(4, Math.round(W * 0.008));
+      ctx.strokeRect(-boxW / 2, -boxH / 2, boxW, boxH);
+      ctx.fillStyle = '#ef4444';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `900 ${Math.round(W * 0.03)}px Arial, sans-serif`;
+      ctx.fillText(extraNotes.join(' / '), 0, 0);
+      ctx.restore();
     }
   } else {
     // label produksi
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `bold ${Math.round(W * 0.032)}px Arial, sans-serif`;
-    ctx.fillText('AQIQAH', W * 0.64, H * 0.19);
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#5d0aa5';
+    ctx.lineWidth = Math.round(W * 0.008);
+    ctx.font = `900 ${Math.round(W * 0.034)}px Arial, sans-serif`;
+    ctx.strokeText(customTitle || 'LABEL PRODUK', W * 0.64, H * 0.18);
+    ctx.fillText(customTitle || 'LABEL PRODUK', W * 0.64, H * 0.18);
 
     ctx.fillStyle = '#5d0aa5';
     ctx.font = `bold ${Math.round(W * 0.038)}px Arial, sans-serif`;
@@ -251,8 +292,14 @@ const AutoDesign = ({ role: propRole }) => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [pilihKambingSendiri, setPilihKambingSendiri] = useState(false);
   const [pilihSembelihSendiri, setPilihSembelihSendiri] = useState(false);
+  const [customCertTitle, setCustomCertTitle] = useState('SERTIFIKAT AQIQAH');
+  const [customCertIntro, setCustomCertIntro] = useState('Yeay! Telah dilaksanakan Aqiqah ananda:');
   const [customCertDoa, setCustomCertDoa] = useState(DEFAULT_CERT_DOA);
+  const [customTasyakurTitle, setCustomTasyakurTitle] = useState('TASYAKURAN AQIQAH');
+  const [customTasyakurIntro, setCustomTasyakurIntro] = useState('Yeay! Telah dilaksanakan Syukuran Aqiqah anak kami:');
   const [customTasyakurDoa, setCustomTasyakurDoa] = useState(DEFAULT_TASYAKUR_DOA);
+  const [customSembelihTitle, setCustomSembelihTitle] = useState('PENYEMBELIHAN KAMBING');
+  const [customLabelTitle, setCustomLabelTitle] = useState('LABEL PRODUK');
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -346,6 +393,8 @@ const AutoDesign = ({ role: propRole }) => {
           parentName,
           formattedDate,
           photoDataUrl,
+          customTitle: customCertTitle,
+          customIntro: customCertIntro,
           customDoa: customCertDoa,
         });
         previews.push({ title: 'Sertifikat Aqiqah (1 Lembar Penuh)', img });
@@ -361,6 +410,8 @@ const AutoDesign = ({ role: propRole }) => {
           childName,
           parentName,
           formattedDate,
+          customTitle: customTasyakurTitle,
+          customIntro: customTasyakurIntro,
           customDoa: customTasyakurDoa,
         });
         previews.push({ title: 'Kartu Ucapan Tasyakuran (1 Lembar isi 8)', img });
@@ -376,6 +427,7 @@ const AutoDesign = ({ role: propRole }) => {
           formattedDate,
           pilihKambingSendiri,
           pilihSembelihSendiri,
+          customTitle: customSembelihTitle,
         });
         previews.push({ title: 'Kartu Sembelih Kambing (1 Lembar A4 Penuh)', img });
         nextPage('landscape');
@@ -390,6 +442,7 @@ const AutoDesign = ({ role: propRole }) => {
           childName,
           parentName,
           formattedDate,
+          customTitle: customLabelTitle,
         });
         previews.push({ title: 'Label Produksi Aqiqah (1 Lembar isi 8)', img });
         nextPage();
@@ -581,26 +634,76 @@ const AutoDesign = ({ role: propRole }) => {
             )}
 
             <div className="pt-2 border-t space-y-3">
-              <p className="text-sm font-semibold text-gray-800">Edit Teks Doa Desain (Opsional):</p>
+              <p className="text-sm font-semibold text-gray-800">Edit Teks Desain (Opsional):</p>
               {selected.sertifikat && (
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">Teks Doa Sertifikat Aqiqah</label>
+                <div className="space-y-1.5 p-2.5 bg-gray-50 rounded-lg border">
+                  <p className="text-xs font-bold text-purple-800">Sertifikat Aqiqah</p>
+                  <input
+                    type="text"
+                    value={customCertTitle}
+                    onChange={(e) => setCustomCertTitle(e.target.value)}
+                    placeholder="Judul Sertifikat"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={customCertIntro}
+                    onChange={(e) => setCustomCertIntro(e.target.value)}
+                    placeholder="Teks Pembuka (Yeay!...)"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
                   <textarea
                     rows={3}
                     value={customCertDoa}
                     onChange={(e) => setCustomCertDoa(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border rounded-lg text-xs"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
                   />
                 </div>
               )}
               {selected.ucapan && (
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">Teks Doa Kartu Ucapan Tasyakuran</label>
+                <div className="space-y-1.5 p-2.5 bg-gray-50 rounded-lg border">
+                  <p className="text-xs font-bold text-purple-800">Kartu Ucapan Tasyakuran</p>
+                  <input
+                    type="text"
+                    value={customTasyakurTitle}
+                    onChange={(e) => setCustomTasyakurTitle(e.target.value)}
+                    placeholder="Judul Tasyakuran"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={customTasyakurIntro}
+                    onChange={(e) => setCustomTasyakurIntro(e.target.value)}
+                    placeholder="Teks Pembuka (Yeay!...)"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
                   <textarea
                     rows={3}
                     value={customTasyakurDoa}
                     onChange={(e) => setCustomTasyakurDoa(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border rounded-lg text-xs"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
+                </div>
+              )}
+              {selected.sembelih && (
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Judul Kartu Sembelih</label>
+                  <input
+                    type="text"
+                    value={customSembelihTitle}
+                    onChange={(e) => setCustomSembelihTitle(e.target.value)}
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
+                </div>
+              )}
+              {selected.label && (
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Judul Label Produk</label>
+                  <input
+                    type="text"
+                    value={customLabelTitle}
+                    onChange={(e) => setCustomLabelTitle(e.target.value)}
+                    className="w-full px-2.5 py-1 border rounded text-xs"
                   />
                 </div>
               )}

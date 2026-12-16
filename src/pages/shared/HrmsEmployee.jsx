@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { Camera, MapPin, Clock, FileText, DollarSign, Award, Trophy, Megaphone } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import { Camera, MapPin, Clock, FileText, DollarSign, Award, Trophy, Megaphone, Gift } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { hrmsAPI } from '../../utils/api';
@@ -18,6 +19,11 @@ const HrmsEmployee = ({ role: propRole }) => {
   const [performances, setPerformances] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [myCouponsCount, setMyCouponsCount] = useState(0);
+  const [allCoupons, setAllCoupons] = useState([]);
+  const [liveSpin, setLiveSpin] = useState({ spun_at: null, winner_name: '', prize_name: '' });
+  const [wheelRotation, setWheelRotation] = useState(0);
+  const lastSpunRef = useRef(null);
+  const wheelCanvasRef = useRef(null);
 
   const [photo, setPhoto] = useState(null);
   const [coords, setCoords] = useState({ lat: '', lng: '' });
@@ -45,6 +51,7 @@ const HrmsEmployee = ({ role: propRole }) => {
       ]);
       setAnnouncement(dashRes.data?.announcement || '');
       setLeaderboard(lbRes.data || []);
+      setAllCoupons(cRes.data?.coupons || []);
 
       if (myEmp?.id) {
         const [attRes, lvRes, payRes, perfRes] = await Promise.all([
@@ -76,10 +83,15 @@ const HrmsEmployee = ({ role: propRole }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const todayAtt = attendances.find(
-    (a) => String(a.attendance_date).slice(0, 10) === todayStr
-  );
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  const todayAtt = attendances.find((a) => {
+    if (!a.attendance_date) return false;
+    const d = new Date(a.attendance_date);
+    const localAttDate = Number.isNaN(d.getTime())
+      ? String(a.attendance_date).slice(0, 10)
+      : d.toLocaleDateString('en-CA');
+    return localAttDate === todayStr;
+  });
 
   useEffect(() => {
     if (!todayAtt?.clock_in_time) {
@@ -107,6 +119,82 @@ const HrmsEmployee = ({ role: propRole }) => {
     }, 1000);
     return () => clearInterval(timer);
   }, [todayAtt?.clock_in_time, todayAtt?.clock_out_time]);
+
+  // Polling live roda undian dari admin
+  useEffect(() => {
+    const poll = async () => {
+      try {
+        const res = await hrmsAPI.getLotteryLiveState();
+        const st = res.data;
+        if (st?.spun_at && st.spun_at !== lastSpunRef.current) {
+          lastSpunRef.current = st.spun_at;
+          setLiveSpin(st);
+          setWheelRotation((prev) => prev + 360 * 5 + Math.floor(Math.random() * 360));
+          toast.info(`Undian Diputar! Pemenang: ${st.winner_name} (${st.prize_name})`);
+          loadData();
+        }
+      } catch {
+        // ignore polling error
+      }
+    };
+    const iv = setInterval(poll, 3000);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Draw read-only wheel
+  useEffect(() => {
+    const canvas = wheelCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = cx - 8;
+    ctx.clearRect(0, 0, size, size);
+    if (allCoupons.length === 0) {
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 12px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Menunggu kupon aktif', cx, cy);
+      return;
+    }
+    const colors = ['#7c3aed', '#ec4899', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
+    const slice = (Math.PI * 2) / allCoupons.length;
+    allCoupons.forEach((c, i) => {
+      const start = i * slice;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, start + slice);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+  }, [allCoupons]);
+
+  const handleExportSlipPdf = (p) => {
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('SLIP GAJI KARYAWAN - AL-HAKIM CATERING', 14, 20);
+    doc.setFontSize(11);
+    doc.text(`Periode: ${p.month}/${p.year}`, 14, 30);
+    doc.text(`Nama: ${emp?.name || '-'}`, 14, 38);
+    doc.text(`Jabatan/Divisi: ${emp?.position_division || '-'}`, 14, 45);
+    doc.text(`Gaji Pokok: Rp ${formatRupiah(p.base_salary)}`, 14, 58);
+    doc.text(`Gaji Tambahan (Akumulasi Absen): Rp ${formatRupiah(p.overtime_bonus)}`, 14, 66);
+    doc.text(`Potongan: - Rp ${formatRupiah(Number(p.shortage_deduction || 0) + Number(p.absent_deduction || 0))}`, 14, 74);
+    doc.text(`Total Gaji: Rp ${formatRupiah(p.total_salary)}`, 14, 84);
+    doc.text(`Pembayaran 80%: Rp ${formatRupiah(p.payment_80_amount)} [${p.payment_80_status}]`, 14, 94);
+    doc.text(`Pembayaran 20%: Rp ${formatRupiah(p.payment_20_amount)} [${p.payment_20_status}]`, 14, 102);
+    doc.save(`Slip-Gaji-${emp?.name || 'Karyawan'}-${p.month}-${p.year}.pdf`);
+  };
 
   const handleClock = async (type) => {
     if (!emp?.id) return toast.error('Profil karyawan belum siap');
@@ -302,13 +390,48 @@ const HrmsEmployee = ({ role: propRole }) => {
               {payrolls.length === 0 ? (
                 <p className="text-xs text-gray-500">Belum ada data penggajian.</p>
               ) : (
-                payrolls.map((p) => (
-                  <div key={p.id} className="p-3 border rounded-lg text-xs space-y-1">
-                    <div className="font-bold text-sm">Periode {p.month}/{p.year} — Rp {formatRupiah(p.total_salary)}</div>
-                    <div>80% Akhir Bulan: Rp {formatRupiah(p.payment_80_amount)} ({p.payment_80_status})</div>
-                    <div>20% Tgl 10: Rp {formatRupiah(p.payment_20_amount)} ({p.payment_20_status})</div>
-                  </div>
-                ))
+                <div className="overflow-x-auto border rounded-lg">
+                  <table className="w-full text-xs">
+                    <thead className="bg-gray-50 uppercase text-gray-600">
+                      <tr>
+                        <th className="px-2 py-2 text-left">Periode</th>
+                        <th className="px-2 py-2 text-right">Pokok</th>
+                        <th className="px-2 py-2 text-right">Tambahan</th>
+                        <th className="px-2 py-2 text-right">Potongan</th>
+                        <th className="px-2 py-2 text-right">Total</th>
+                        <th className="px-2 py-2 text-right">80% / 20%</th>
+                        <th className="px-2 py-2 text-center">Slip</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {payrolls.map((p) => {
+                        const pot = Number(p.shortage_deduction || 0) + Number(p.absent_deduction || 0);
+                        return (
+                          <tr key={p.id}>
+                            <td className="px-2 py-2 font-semibold">{p.month}/{p.year}</td>
+                            <td className="px-2 py-2 text-right">Rp {formatRupiah(p.base_salary)}</td>
+                            <td className="px-2 py-2 text-right text-green-700">+Rp {formatRupiah(p.overtime_bonus)}</td>
+                            <td className="px-2 py-2 text-right text-red-600">-Rp {formatRupiah(pot)}</td>
+                            <td className="px-2 py-2 text-right font-bold">Rp {formatRupiah(p.total_salary)}</td>
+                            <td className="px-2 py-2 text-right">
+                              <div>Rp {formatRupiah(p.payment_80_amount)} ({p.payment_80_status})</div>
+                              <div>Rp {formatRupiah(p.payment_20_amount)} ({p.payment_20_status})</div>
+                            </td>
+                            <td className="px-2 py-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleExportSlipPdf(p)}
+                                className="px-2 py-1 bg-purple-100 text-purple-800 rounded font-semibold"
+                              >
+                                PDF
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
 
@@ -318,9 +441,25 @@ const HrmsEmployee = ({ role: propRole }) => {
                 Penilaian &amp; Kupon Saya ({myCouponsCount} Kupon Aktif)
               </h2>
               {performances.map((pr) => (
-                <div key={pr.id} className="p-3 border rounded-lg text-xs">
-                  <div className="font-bold">{pr.month}/{pr.year}: {pr.final_score} ({pr.predicate})</div>
-                  <div className="text-gray-600">Target Perbaikan: {pr.improvement_target || '-'}</div>
+                <div key={pr.id} className="p-3 border rounded-lg text-xs space-y-2">
+                  <div className="font-bold text-sm text-purple-900">
+                    {pr.month}/{pr.year}: {pr.final_score} ({pr.predicate})
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-gray-50 p-2 rounded">
+                    <span>Kehadiran (20%): <strong>{pr.attendance_score}</strong></span>
+                    <span>Kualitas (15%): <strong>{pr.quality_score}</strong></span>
+                    <span>Produktivitas (20%): <strong>{pr.productivity_score}</strong></span>
+                    <span>Kerja Tim (10%): <strong>{pr.teamwork_score}</strong></span>
+                    <span>Kepuasan (10%): <strong>{pr.customer_score}</strong></span>
+                    <span>Kebersihan (10%): <strong>{pr.cleanliness_score}</strong></span>
+                    <span>Sikap &amp; Etika (10%): <strong>{pr.ethics_score}</strong></span>
+                    <span>Kepatuhan SOP (5%): <strong>{pr.sop_score}</strong></span>
+                  </div>
+                  <div className="space-y-0.5 text-gray-700">
+                    <div><strong>Kelebihan:</strong> {pr.strengths || '-'}</div>
+                    <div><strong>Kekurangan:</strong> {pr.weaknesses || '-'}</div>
+                    <div><strong>Target Perbaikan:</strong> {pr.improvement_target || '-'}</div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -339,11 +478,9 @@ const HrmsEmployee = ({ role: propRole }) => {
                     <div className="text-gray-500">Durasi: {a.work_minutes} menit</div>
                   </div>
                   <div className="text-right font-semibold">
-                    {Number(a.daily_adjustment_amount) >= 0 ? (
-                      <span className="text-green-700">+Rp {formatRupiah(a.daily_adjustment_amount)}</span>
-                    ) : (
-                      <span className="text-red-600">-Rp {formatRupiah(Math.abs(a.daily_adjustment_amount))}</span>
-                    )}
+                    <span className="text-green-700">
+                      +Rp {formatRupiah(Math.abs(Number(a.daily_adjustment_amount) || 0))}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -363,6 +500,34 @@ const HrmsEmployee = ({ role: propRole }) => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Roda Pengundian Live (Read-Only) */}
+        <div className="bg-white rounded-xl shadow p-6 space-y-4">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Gift className="w-5 h-5 text-purple-700" />
+            Roda Pengundian Hadiah Live ({allCoupons.length} Kupon Aktif)
+          </h2>
+          <p className="text-xs text-gray-500">
+            Roda ini akan berputar otomatis secara live saat Admin memulai pengundian.
+          </p>
+          <div className="flex flex-col items-center space-y-3">
+            <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-red-600 -mb-2 z-10 relative" />
+            <canvas
+              ref={wheelCanvasRef}
+              width={240}
+              height={240}
+              style={{
+                transform: `rotate(${wheelRotation}deg)`,
+                transition: 'transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99)',
+              }}
+            />
+            {liveSpin.winner_name && (
+              <div className="px-4 py-2 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800 font-semibold">
+                Pemenang Terakhir: {liveSpin.winner_name} — {liveSpin.prize_name}
+              </div>
+            )}
           </div>
         </div>
       </div>

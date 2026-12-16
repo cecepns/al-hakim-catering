@@ -9019,12 +9019,9 @@ app.post('/api/hrms/attendance/clock-out', authenticateToken, upload.single('pho
     const shortageMinutes = diffMinutes < 0 ? Math.abs(diffMinutes) : 0;
     const overtimeMinutes = diffMinutes > 0 ? diffMinutes : 0;
 
-    // Proporsional per menit: ±10% gaji harian per 60 menit
+    // Perhitungan proporsional positif berdasarkan menit kerja: (workMinutes / targetMinutes) * dailySalary
     const dailySalary = Number(emp.daily_base_salary) || 0;
-    const adjustment =
-      overtimeMinutes > 0
-        ? Math.round((overtimeMinutes / 60) * 0.1 * dailySalary)
-        : -Math.round((shortageMinutes / 60) * 0.1 * dailySalary);
+    const adjustment = targetMinutes > 0 ? Math.round((workMinutes / targetMinutes) * dailySalary) : 0;
 
     const photoUrl = req.file ? `/uploads/${req.file.filename}` : null;
     await pool.query(
@@ -9464,6 +9461,17 @@ app.delete('/api/hrms/prizes/:id', authenticateToken, authorizeRole('admin', 'op
     res.status(500).json({ message: 'Gagal menghapus hadiah' });
   }
 });
+let latestLotterySpin = {
+  spun_at: null,
+  winner_name: '',
+  prize_name: '',
+  coupon_code: '',
+};
+
+app.get('/api/hrms/lottery/live-state', authenticateToken, async (req, res) => {
+  res.json(latestLotterySpin);
+});
+
 app.post('/api/hrms/lottery/draw', authenticateToken, authorizeRole('admin', 'operasional'), async (req, res) => {
   try {
     const { coupon_id, prize_name } = req.body;
@@ -9473,11 +9481,18 @@ app.post('/api/hrms/lottery/draw', authenticateToken, authorizeRole('admin', 'op
     );
     if (coupons.length === 0) return res.status(400).json({ message: 'Kupon tidak valid atau sudah diundi' });
     const c = coupons[0];
-    await pool.query('UPDATE hrms_coupons SET is_drawn = 1 WHERE id = ?', [c.id]);
+    // Reset seluruh kupon aktif di periode ini menjadi 0 (is_drawn = 1) setelah pengundian
+    await pool.query('UPDATE hrms_coupons SET is_drawn = 1 WHERE period_id = ? AND is_drawn = 0', [c.period_id]);
     await pool.query(
       'INSERT INTO hrms_lottery_winners (period_id, employee_id, coupon_id, coupon_code, prize_name, drawn_by) VALUES (?, ?, ?, ?, ?, ?)',
       [c.period_id, c.employee_id, c.id, c.coupon_code, prize_name || 'Hadiah Utama', req.user.id]
     );
+    latestLotterySpin = {
+      spun_at: Date.now(),
+      winner_name: c.employee_name,
+      prize_name: prize_name || 'Hadiah Utama',
+      coupon_code: c.coupon_code,
+    };
     res.json({ message: `Selamat! ${c.employee_name} memenangkan ${prize_name || 'Hadiah Utama'}`, winner: c });
   } catch (e) {
     res.status(500).json({ message: 'Gagal menyimpan pemenang undian' });
