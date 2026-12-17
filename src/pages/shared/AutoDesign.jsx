@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
 import AsyncSelect from 'react-select/async';
 import { toast } from 'react-toastify';
 import { FileDown, Sparkles, Upload, CheckSquare, Square, Eye, Save } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
+import Invoice from '../../components/Invoice';
 import { useAuth } from '../../context/AuthContext';
-import { orderAPI, orderDesignAPI } from '../../utils/api';
+import { orderAPI, orderDesignAPI, invoiceAPI } from '../../utils/api';
 import { formatRupiah } from '../../utils/formatHelper';
 import aqiqahTemplate from '../../assets/template/aqiqah.png';
 import tasyakurTemplate from '../../assets/template/tasyakur.png';
@@ -318,6 +320,8 @@ const AutoDesign = ({ role: propRole }) => {
   const effectiveRole = propRole || user?.role || 'admin';
 
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [invoiceData, setInvoiceData] = useState(null);
+  const invoicePrintRef = useRef(null);
   const [pilihKambingSendiri, setPilihKambingSendiri] = useState(false);
   const [pilihSembelihSendiri, setPilihSembelihSendiri] = useState(false);
   const [customCertTitle, setCustomCertTitle] = useState('SERTIFIKAT AQIQAH');
@@ -402,19 +406,21 @@ const AutoDesign = ({ role: propRole }) => {
         isFirstPage = false;
       };
 
-      // Lembar pertama: Faktur Pesanan jika pesanan dipilih
-      if (selectedOrder?.order) {
-        const ord = selectedOrder.order;
+      // Lembar pertama: Nota lengkap (Invoice.jsx) jika pesanan dipilih
+      if (selectedOrder?.value && invoicePrintRef.current && invoiceData) {
         nextPage('portrait');
-        doc.setFontSize(16);
-        doc.text(`FAKTUR / RINGKASAN PESANAN #${ord.id}`, 14, 20);
-        doc.setFontSize(11);
-        doc.text(`Pelanggan: ${ord.guest_customer_name || ord.customer_name || '-'}`, 14, 32);
-        doc.text(`No. WA / Telp: ${ord.guest_wa_number_1 || ord.customer_phone || '-'}`, 14, 39);
-        doc.text(`Tanggal Acara: ${ord.guest_event_date ? formatEventDateWithDay(String(ord.guest_event_date).slice(0, 10)) : formattedDate}`, 14, 46);
-        doc.text(`Alamat: ${ord.delivery_address || '-'}`, 14, 53, { maxWidth: 180 });
-        doc.text(`Total Tagihan: Rp ${formatRupiah(ord.final_amount || 0)} (${ord.payment_status || '-'})`, 14, 72);
-        doc.text(`Data Desain: ${childName} | Ortu: ${parentName}`, 14, 82);
+        const invCanvas = await html2canvas(invoicePrintRef.current, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        });
+        const invImg = invCanvas.toDataURL('image/jpeg', 0.92);
+        const pw = doc.internal.pageSize.getWidth();
+        const ph = doc.internal.pageSize.getHeight();
+        const ratio = Math.min(pw / invCanvas.width, ph / invCanvas.height);
+        const drawW = invCanvas.width * ratio;
+        const drawH = invCanvas.height * ratio;
+        doc.addImage(invImg, 'JPEG', (pw - drawW) / 2, 0, drawW, drawH);
       }
 
       if (selected.sertifikat) {
@@ -547,10 +553,19 @@ const AutoDesign = ({ role: propRole }) => {
                 loadOptions={loadOrderOptions}
                 isClearable
                 value={selectedOrder}
-                onChange={(opt) => {
+                onChange={async (opt) => {
                   setSelectedOrder(opt);
+                  setInvoiceData(null);
                   if (opt?.order?.guest_event_date) {
                     setEventDate(String(opt.order.guest_event_date).slice(0, 10));
+                  }
+                  if (opt?.value) {
+                    try {
+                      const invRes = await invoiceAPI.getInvoiceData(opt.value);
+                      setInvoiceData(invRes.data);
+                    } catch {
+                      // ignore
+                    }
                   }
                 }}
                 placeholder="Cari #ID atau nama pemesan..."
@@ -830,6 +845,27 @@ const AutoDesign = ({ role: propRole }) => {
           </div>
         </div>
       </div>
+      {/* Hidden Invoice renderer for PDF page 1 */}
+      {invoiceData && (
+        <div
+          style={{
+            position: 'fixed',
+            left: '-9999px',
+            top: 0,
+            width: '794px',
+            background: '#ffffff',
+            zIndex: -1,
+          }}
+        >
+          <div ref={invoicePrintRef}>
+            <Invoice
+              order={invoiceData.order}
+              items={invoiceData.items}
+              company={invoiceData.company}
+            />
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 };

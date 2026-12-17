@@ -449,6 +449,7 @@ const DapurOrders = () => {
 
       {invoiceModalOpen && selectedOrderId && (
         <InvoiceModal
+          isOpen={invoiceModalOpen}
           orderId={selectedOrderId}
           onClose={() => {
             setInvoiceModalOpen(false);
