@@ -3,12 +3,15 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, Pin, PinOff, Search } from 'lucide-react';
 import { orderAPI } from '../../utils/api';
 import DashboardLayout from '../../components/DashboardLayout';
+import InvoiceModal from '../../components/InvoiceModal';
 
 const DapurOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [pinningOrderId, setPinningOrderId] = useState(null);
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -347,7 +350,7 @@ const DapurOrders = () => {
                           <span className="text-gray-400">-</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm space-x-3">
                         {order.status === 'dibuat' && (
                           <Link
                             to={`/dapur/orders/${order.id}`}
@@ -356,6 +359,16 @@ const DapurOrders = () => {
                             Proses
                           </Link>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrderId(order.id);
+                            setInvoiceModalOpen(true);
+                          }}
+                          className="text-green-600 hover:text-green-800 font-semibold"
+                        >
+                          Nota
+                        </button>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <button
@@ -433,6 +446,16 @@ const DapurOrders = () => {
           )}
         </div>
       </div>
+
+      {invoiceModalOpen && selectedOrderId && (
+        <InvoiceModal
+          orderId={selectedOrderId}
+          onClose={() => {
+            setInvoiceModalOpen(false);
+            setSelectedOrderId(null);
+          }}
+        />
+      )}
     </DashboardLayout>
   );
 };

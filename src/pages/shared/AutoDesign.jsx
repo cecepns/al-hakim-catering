@@ -774,6 +774,15 @@ const AutoDesign = ({ role: propRole }) => {
             </div>
 
             <div className="flex flex-col gap-2 pt-2">
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => handleGenerate('preview')}
+                className="w-full inline-flex items-center justify-center gap-2 bg-purple-100 text-purple-900 border border-purple-300 py-2.5 px-4 rounded-lg hover:bg-purple-200 font-semibold text-sm disabled:opacity-50"
+              >
+                <Eye className="w-4 h-4" />
+                1. Lihat Preview Dulu
+              </button>
               {selectedOrder && (
                 <button
                   type="button"
@@ -782,7 +791,7 @@ const AutoDesign = ({ role: propRole }) => {
                   className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 px-4 rounded-lg hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
                 >
                   <Save className="w-4 h-4" />
-                  {generating ? 'Menyimpan...' : `Simpan PDF ke Pesanan #${selectedOrder.value}`}
+                  {generating ? 'Menyimpan...' : `2. Simpan PDF ke Pesanan #${selectedOrder.value}`}
                 </button>
               )}
               <button
@@ -793,15 +802,6 @@ const AutoDesign = ({ role: propRole }) => {
               >
                 <FileDown className="w-4 h-4" />
                 {generating ? 'Memproses PDF...' : 'Generate & Download PDF'}
-              </button>
-              <button
-                type="button"
-                disabled={generating}
-                onClick={() => handleGenerate('preview')}
-                className="w-full inline-flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-200 font-medium text-sm disabled:opacity-50"
-              >
-                <Eye className="w-4 h-4" />
-                Lihat Preview
               </button>
             </div>
           </div>
