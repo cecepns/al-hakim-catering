@@ -214,25 +214,27 @@ const renderTasyakurVariantCanvas = async ({
     ctx.fillText(customTitle || 'PENYEMBELIHAN KAMBING', W * 0.64, H * 0.18);
 
     const hasStamp = pilihKambingSendiri || pilihSembelihSendiri;
-    const textCenterX = hasStamp ? W * 0.59 : centerX;
-    const nameMaxW = hasStamp ? W * 0.60 : W * 0.78;
+    const leftX = hasStamp ? W * 0.28 : W * 0.26;
+    const nameMaxW = W * 0.64;
     const baseNameSize = Math.round(W * 0.068 * nameFontScale);
 
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#5d0aa5';
     ctx.font = `bold ${baseNameSize}px Arial, sans-serif`;
     const afterNameY = wrapText(
       ctx,
       (childName || 'NAMA ANAK').toUpperCase(),
-      textCenterX,
-      H * 0.36,
+      leftX,
+      H * 0.35,
       nameMaxW,
       Math.round(baseNameSize * 1.15)
     );
 
     ctx.fillStyle = '#111827';
-    ctx.font = `bold ${Math.round(W * 0.025)}px Arial, sans-serif`;
-    ctx.fillText(`Putra/i dari: ${parentName || '-'}`, textCenterX, afterNameY + H * 0.04);
-    ctx.fillText(`Tgl acara: ${formattedDate}`, textCenterX, afterNameY + H * 0.11);
+    ctx.font = `bold ${Math.round(W * 0.024)}px Arial, sans-serif`;
+    ctx.fillText(`Putra/i dari: ${parentName || '-'}`, leftX, afterNameY + H * 0.04, W * 0.44);
+    ctx.fillText(`Tgl acara: ${formattedDate}`, leftX, afterNameY + H * 0.11, W * 0.44);
+    ctx.textAlign = 'center';
 
     if (hasStamp) {
       const stampText = pilihSembelihSendiri ? 'PILIH & SEMBELIH\nKAMBING SENDIRI' : 'PILIH KAMBING\nSENDIRI';

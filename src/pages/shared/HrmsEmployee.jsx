@@ -56,12 +56,13 @@ const HrmsEmployee = ({ role: propRole }) => {
       setAllCoupons(cRes.data?.coupons || []);
 
       if (myEmp?.id) {
-        const [attRes, lvRes, payRes, perfRes, discRes] = await Promise.all([
+        const [attRes, lvRes, payRes, perfRes, discRes, histRes] = await Promise.all([
           hrmsAPI.getAttendance({ employee_id: myEmp.id }),
           hrmsAPI.getLeaves({ employee_id: myEmp.id }),
           hrmsAPI.getPayroll({ employee_id: myEmp.id }),
           hrmsAPI.getPerformance({ employee_id: myEmp.id }),
           hrmsAPI.getDisciplinary({ employee_id: myEmp.id }),
+          hrmsAPI.getEmployeeHistory(myEmp.id),
         ]);
         setAttendances(attRes.data || []);
         setLeaves(lvRes.data || []);
@@ -70,9 +71,10 @@ const HrmsEmployee = ({ role: propRole }) => {
         setDisciplinary(discRes.data || []);
         const nowMonth = new Date().getMonth() + 1;
         const nowYear = new Date().getFullYear();
-        const myCoupons = (cRes.data?.coupons || []).filter((c) => Number(c.employee_id) === Number(myEmp.id));
-        setMyCouponsCount(myCoupons.length);
-        setMyMonthCoupons(myCoupons.filter((c) => Number(c.month) === nowMonth && Number(c.year) === nowYear));
+        const myActiveCoupons = (cRes.data?.coupons || []).filter((c) => Number(c.employee_id) === Number(myEmp.id));
+        setMyCouponsCount(myActiveCoupons.length);
+        const allMyCoupons = histRes.data?.coupons || [];
+        setMyMonthCoupons(allMyCoupons.filter((c) => Number(c.month) === nowMonth && Number(c.year) === nowYear));
       }
     } catch (e) {
       console.error(e);
