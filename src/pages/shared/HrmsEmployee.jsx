@@ -17,6 +17,8 @@ const HrmsEmployee = ({ role: propRole }) => {
   const [leaves, setLeaves] = useState([]);
   const [payrolls, setPayrolls] = useState([]);
   const [performances, setPerformances] = useState([]);
+  const [disciplinary, setDisciplinary] = useState([]);
+  const [myMonthCoupons, setMyMonthCoupons] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [myCouponsCount, setMyCouponsCount] = useState(0);
   const [allCoupons, setAllCoupons] = useState([]);
@@ -54,18 +56,23 @@ const HrmsEmployee = ({ role: propRole }) => {
       setAllCoupons(cRes.data?.coupons || []);
 
       if (myEmp?.id) {
-        const [attRes, lvRes, payRes, perfRes] = await Promise.all([
+        const [attRes, lvRes, payRes, perfRes, discRes] = await Promise.all([
           hrmsAPI.getAttendance({ employee_id: myEmp.id }),
           hrmsAPI.getLeaves({ employee_id: myEmp.id }),
           hrmsAPI.getPayroll({ employee_id: myEmp.id }),
           hrmsAPI.getPerformance({ employee_id: myEmp.id }),
+          hrmsAPI.getDisciplinary({ employee_id: myEmp.id }),
         ]);
         setAttendances(attRes.data || []);
         setLeaves(lvRes.data || []);
         setPayrolls(payRes.data || []);
         setPerformances(perfRes.data || []);
+        setDisciplinary(discRes.data || []);
+        const nowMonth = new Date().getMonth() + 1;
+        const nowYear = new Date().getFullYear();
         const myCoupons = (cRes.data?.coupons || []).filter((c) => Number(c.employee_id) === Number(myEmp.id));
         setMyCouponsCount(myCoupons.length);
+        setMyMonthCoupons(myCoupons.filter((c) => Number(c.month) === nowMonth && Number(c.year) === nowYear));
       }
     } catch (e) {
       console.error(e);
@@ -500,6 +507,43 @@ const HrmsEmployee = ({ role: propRole }) => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Reward & Punishment */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl shadow p-6 space-y-3 border-t-4 border-emerald-500">
+            <h2 className="text-lg font-semibold text-gray-900">Reward — Kupon Bulan Ini</h2>
+            <p className="text-2xl font-bold text-emerald-700">{myMonthCoupons.length} Kupon</p>
+            {myMonthCoupons.length === 0 ? (
+              <p className="text-xs text-gray-500">Belum ada kupon yang diterbitkan bulan ini.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {myMonthCoupons.map((c) => (
+                  <span key={c.id} className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full text-xs font-semibold">
+                    {c.coupon_code}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-xl shadow p-6 space-y-3 border-t-4 border-red-500">
+            <h2 className="text-lg font-semibold text-gray-900">Punishment — Status Teguran / SP</h2>
+            {disciplinary.length === 0 ? (
+              <p className="text-xs text-green-700 font-medium">Tidak ada catatan teguran atau SP.</p>
+            ) : (
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {disciplinary.map((d) => (
+                  <div key={d.id} className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs">
+                    <div className="font-bold text-red-800 uppercase">
+                      {d.stage.replace('_', ' ')} — {new Date(d.action_date).toLocaleDateString('id-ID')}
+                    </div>
+                    <div className="text-gray-700 mt-0.5">{d.reason}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
