@@ -161,6 +161,7 @@ const renderTasyakurVariantCanvas = async ({
   customTitle,
   customIntro,
   customDoa,
+  nameFontScale = 1,
 }) => {
   const bg = await loadImage(tasyakurTemplate);
   const canvas = document.createElement('canvas');
@@ -212,23 +213,34 @@ const renderTasyakurVariantCanvas = async ({
     ctx.strokeText(customTitle || 'PENYEMBELIHAN KAMBING', W * 0.64, H * 0.18);
     ctx.fillText(customTitle || 'PENYEMBELIHAN KAMBING', W * 0.64, H * 0.18);
 
+    const hasStamp = pilihKambingSendiri || pilihSembelihSendiri;
+    const textCenterX = hasStamp ? W * 0.59 : centerX;
+    const nameMaxW = hasStamp ? W * 0.60 : W * 0.78;
+    const baseNameSize = Math.round(W * 0.068 * nameFontScale);
+
     ctx.fillStyle = '#5d0aa5';
-    ctx.font = `bold ${Math.round(W * 0.042)}px Arial, sans-serif`;
-    ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.38);
+    ctx.font = `bold ${baseNameSize}px Arial, sans-serif`;
+    const afterNameY = wrapText(
+      ctx,
+      (childName || 'NAMA ANAK').toUpperCase(),
+      textCenterX,
+      H * 0.36,
+      nameMaxW,
+      Math.round(baseNameSize * 1.15)
+    );
 
     ctx.fillStyle = '#111827';
     ctx.font = `bold ${Math.round(W * 0.025)}px Arial, sans-serif`;
-    ctx.fillText(`Putra/i dari: ${parentName || '-'}`, centerX, H * 0.49);
-    ctx.fillText(`Tgl acara: ${formattedDate}`, centerX, H * 0.57);
+    ctx.fillText(`Putra/i dari: ${parentName || '-'}`, textCenterX, afterNameY + H * 0.04);
+    ctx.fillText(`Tgl acara: ${formattedDate}`, textCenterX, afterNameY + H * 0.11);
 
-    const extraNotes = [];
-    if (pilihKambingSendiri) extraNotes.push('PILIH KAMBING SENDIRI');
-    if (pilihSembelihSendiri) extraNotes.push('PILIH & SEMBELIH KAMBING SENDIRI');
-    if (extraNotes.length > 0) {
+    if (hasStamp) {
+      const stampText = pilihSembelihSendiri ? 'PILIH & SEMBELIH\nKAMBING SENDIRI' : 'PILIH KAMBING\nSENDIRI';
+      const lines = stampText.split('\n');
       ctx.save();
-      ctx.translate(W * 0.14, H * 0.60);
+      ctx.translate(W * 0.14, H * 0.58);
       ctx.rotate((-76 * Math.PI) / 180);
-      const boxW = H * 0.66;
+      const boxW = H * 0.62;
       const boxH = W * 0.14;
       ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
@@ -238,8 +250,13 @@ const renderTasyakurVariantCanvas = async ({
       ctx.fillStyle = '#ef4444';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `900 ${Math.round(W * 0.03)}px Arial, sans-serif`;
-      ctx.fillText(extraNotes.join(' / '), 0, 0);
+      const stampFontSize = Math.round(W * 0.024);
+      ctx.font = `900 ${stampFontSize}px Arial, sans-serif`;
+      const lineGap = stampFontSize * 1.25;
+      lines.forEach((ln, i) => {
+        const yOff = (i - (lines.length - 1) / 2) * lineGap;
+        ctx.fillText(ln, 0, yOff, boxW * 0.9);
+      });
       ctx.restore();
     }
   } else {
@@ -251,14 +268,22 @@ const renderTasyakurVariantCanvas = async ({
     ctx.strokeText(customTitle || 'LABEL PRODUK', W * 0.64, H * 0.18);
     ctx.fillText(customTitle || 'LABEL PRODUK', W * 0.64, H * 0.18);
 
+    const baseNameSize = Math.round(W * 0.072 * nameFontScale);
     ctx.fillStyle = '#5d0aa5';
-    ctx.font = `bold ${Math.round(W * 0.038)}px Arial, sans-serif`;
-    ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.38);
+    ctx.font = `bold ${baseNameSize}px Arial, sans-serif`;
+    const afterNameY = wrapText(
+      ctx,
+      (childName || 'NAMA ANAK').toUpperCase(),
+      centerX,
+      H * 0.36,
+      W * 0.78,
+      Math.round(baseNameSize * 1.15)
+    );
 
     ctx.fillStyle = '#111827';
     ctx.font = `bold ${Math.round(W * 0.025)}px Arial, sans-serif`;
-    ctx.fillText(`Nama ortu: ${parentName || '-'}`, centerX, H * 0.49);
-    ctx.fillText(`Tgl Acara: ${formattedDate}`, centerX, H * 0.57);
+    ctx.fillText(`Putra/i dari: ${parentName || '-'}`, centerX, afterNameY + H * 0.04);
+    ctx.fillText(`Tgl acara: ${formattedDate}`, centerX, afterNameY + H * 0.11);
   }
 
   return canvas.toDataURL('image/jpeg', 0.92);
@@ -300,6 +325,7 @@ const AutoDesign = ({ role: propRole }) => {
   const [customTasyakurDoa, setCustomTasyakurDoa] = useState(DEFAULT_TASYAKUR_DOA);
   const [customSembelihTitle, setCustomSembelihTitle] = useState('PENYEMBELIHAN KAMBING');
   const [customLabelTitle, setCustomLabelTitle] = useState('LABEL PRODUK');
+  const [nameFontScale, setNameFontScale] = useState(1);
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -428,6 +454,7 @@ const AutoDesign = ({ role: propRole }) => {
           pilihKambingSendiri,
           pilihSembelihSendiri,
           customTitle: customSembelihTitle,
+          nameFontScale,
         });
         previews.push({ title: 'Kartu Sembelih Kambing (1 Lembar A4 Penuh)', img });
         nextPage('landscape');
@@ -443,6 +470,7 @@ const AutoDesign = ({ role: propRole }) => {
           parentName,
           formattedDate,
           customTitle: customLabelTitle,
+          nameFontScale,
         });
         previews.push({ title: 'Label Produksi Aqiqah (1 Lembar isi 8)', img });
         nextPage();
@@ -577,6 +605,21 @@ const AutoDesign = ({ role: propRole }) => {
                   className="mt-2 w-20 h-20 object-cover rounded-full border-2 border-purple-400"
                 />
               )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Ukuran Huruf Nama ({Math.round(nameFontScale * 100)}%)
+              </label>
+              <input
+                type="range"
+                min="0.6"
+                max="1.4"
+                step="0.05"
+                value={nameFontScale}
+                onChange={(e) => setNameFontScale(Number(e.target.value))}
+                className="w-full accent-purple-700"
+              />
             </div>
 
             <div className="pt-2 border-t">
