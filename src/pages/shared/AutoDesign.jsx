@@ -616,16 +616,33 @@ const AutoDesign = ({ role: propRole }) => {
                 onChange={async (opt) => {
                   setSelectedOrder(opt);
                   setInvoiceData(null);
-                  if (opt?.order?.guest_event_date) {
-                    const rawDate = String(opt.order.guest_event_date);
-                    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
-                      setEventDate(rawDate.trim());
+                  let resolvedDate = '';
+                  if (opt?.order?.delivery_notes) {
+                    try {
+                      const dn =
+                        typeof opt.order.delivery_notes === 'string'
+                          ? JSON.parse(opt.order.delivery_notes)
+                          : opt.order.delivery_notes;
+                      if (dn?.event_date && /^\d{4}-\d{2}-\d{2}$/.test(String(dn.event_date).trim())) {
+                        resolvedDate = String(dn.event_date).trim();
+                      }
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  if (!resolvedDate && opt?.order?.guest_event_date) {
+                    const rawDate = String(opt.order.guest_event_date).trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+                      resolvedDate = rawDate;
                     } else {
                       const d = new Date(rawDate);
                       if (!Number.isNaN(d.getTime())) {
-                        setEventDate(d.toLocaleDateString('en-CA'));
+                        resolvedDate = d.toLocaleDateString('en-CA');
                       }
                     }
+                  }
+                  if (resolvedDate) {
+                    setEventDate(resolvedDate);
                   }
                   if (opt?.value) {
                     try {
