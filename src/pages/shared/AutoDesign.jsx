@@ -70,6 +70,7 @@ const renderCertificateCanvas = async ({
   customTitle,
   customIntro,
   customDoa,
+  nameFontScale = 1,
 }) => {
   const bg = await loadImage(aqiqahTemplate);
   const canvas = document.createElement('canvas');
@@ -126,7 +127,7 @@ const renderCertificateCanvas = async ({
   ctx.fillText(customIntro || 'Yeay! Telah dilaksanakan Aqiqah ananda:', textX, H * 0.27);
 
   ctx.fillStyle = '#6d28d9';
-  ctx.font = `bold ${Math.round(W * 0.038)}px Arial, sans-serif`;
+  ctx.font = `bold ${Math.round(W * 0.038 * nameFontScale)}px Arial, sans-serif`;
   ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), textX, H * 0.325);
 
   ctx.fillStyle = '#1f2937';
@@ -191,7 +192,7 @@ const renderTasyakurVariantCanvas = async ({
     ctx.fillText(customIntro || 'Yeay! Telah dilaksanakan Syukuran Aqiqah anak kami:', centerX, H * 0.28);
 
     ctx.fillStyle = '#5d0aa5';
-    ctx.font = `bold ${Math.round(W * 0.036)}px Arial, sans-serif`;
+    ctx.font = `bold ${Math.round(W * 0.036 * nameFontScale)}px Arial, sans-serif`;
     ctx.fillText((childName || 'NAMA ANAK').toUpperCase(), centerX, H * 0.37);
 
     ctx.fillStyle = '#111827';
@@ -328,6 +329,7 @@ const AutoDesign = ({ role: propRole }) => {
   const [customSembelihTitle, setCustomSembelihTitle] = useState('PENYEMBELIHAN KAMBING');
   const [customLabelTitle, setCustomLabelTitle] = useState('LABEL PRODUK');
   const [nameFontScale, setNameFontScale] = useState(1);
+  const [certFontScale, setCertFontScale] = useState(1);
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -424,6 +426,7 @@ const AutoDesign = ({ role: propRole }) => {
           customTitle: customCertTitle,
           customIntro: customCertIntro,
           customDoa: customCertDoa,
+          nameFontScale: certFontScale,
         });
         previews.push({ title: 'Sertifikat Aqiqah (1 Lembar Penuh)', img });
         nextPage();
@@ -441,6 +444,7 @@ const AutoDesign = ({ role: propRole }) => {
           customTitle: customTasyakurTitle,
           customIntro: customTasyakurIntro,
           customDoa: customTasyakurDoa,
+          nameFontScale: certFontScale,
         });
         previews.push({ title: 'Kartu Ucapan Tasyakuran (1 Lembar isi 8)', img });
         nextPage();
@@ -611,7 +615,7 @@ const AutoDesign = ({ role: propRole }) => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Ukuran Huruf Nama ({Math.round(nameFontScale * 100)}%)
+                Ukuran Nama Kartu Sembelih &amp; Label ({Math.round(nameFontScale * 100)}%)
               </label>
               <input
                 type="range"
@@ -620,6 +624,21 @@ const AutoDesign = ({ role: propRole }) => {
                 step="0.05"
                 value={nameFontScale}
                 onChange={(e) => setNameFontScale(Number(e.target.value))}
+                className="w-full accent-purple-700"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Ukuran Nama Sertifikat &amp; Tasyakuran ({Math.round(certFontScale * 100)}%)
+              </label>
+              <input
+                type="range"
+                min="0.6"
+                max="1.4"
+                step="0.05"
+                value={certFontScale}
+                onChange={(e) => setCertFontScale(Number(e.target.value))}
                 className="w-full accent-purple-700"
               />
             </div>
