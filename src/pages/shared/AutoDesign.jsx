@@ -71,6 +71,7 @@ const renderCertificateCanvas = async ({
   photoDataUrl,
   customTitle,
   customIntro,
+  customTagline,
   customDoa,
   nameFontScale = 1,
 }) => {
@@ -139,7 +140,7 @@ const renderCertificateCanvas = async ({
 
   ctx.fillStyle = '#1f2937';
   ctx.font = `bold ${Math.round(W * 0.021)}px Arial, sans-serif`;
-  ctx.fillText('Aqiqah? Done with love!', textX, H * 0.485);
+  ctx.fillText(customTagline || 'Aqiqah? Done with love!', textX, H * 0.485);
 
   ctx.fillStyle = '#1f2937';
   ctx.font = `600 ${Math.round(W * 0.0175)}px Arial, sans-serif`;
@@ -163,6 +164,7 @@ const renderTasyakurVariantCanvas = async ({
   pilihSembelihSendiri,
   customTitle,
   customIntro,
+  customTagline,
   customDoa,
   nameFontScale = 1,
 }) => {
@@ -326,6 +328,7 @@ const AutoDesign = ({ role: propRole }) => {
   const [pilihSembelihSendiri, setPilihSembelihSendiri] = useState(false);
   const [customCertTitle, setCustomCertTitle] = useState('SERTIFIKAT AQIQAH');
   const [customCertIntro, setCustomCertIntro] = useState('Yeay! Telah dilaksanakan Aqiqah ananda:');
+  const [customCertTagline, setCustomCertTagline] = useState('Aqiqah? Done with love!');
   const [customCertDoa, setCustomCertDoa] = useState(DEFAULT_CERT_DOA);
   const [customTasyakurTitle, setCustomTasyakurTitle] = useState('TASYAKURAN AQIQAH');
   const [customTasyakurIntro, setCustomTasyakurIntro] = useState('Yeay! Telah dilaksanakan Syukuran Aqiqah anak kami:');
@@ -431,6 +434,7 @@ const AutoDesign = ({ role: propRole }) => {
           photoDataUrl,
           customTitle: customCertTitle,
           customIntro: customCertIntro,
+          customTagline: customCertTagline,
           customDoa: customCertDoa,
           nameFontScale: certFontScale,
         });
@@ -729,6 +733,13 @@ const AutoDesign = ({ role: propRole }) => {
                     value={customCertIntro}
                     onChange={(e) => setCustomCertIntro(e.target.value)}
                     placeholder="Teks Pembuka (Yeay!...)"
+                    className="w-full px-2.5 py-1 border rounded text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={customCertTagline}
+                    onChange={(e) => setCustomCertTagline(e.target.value)}
+                    placeholder="Tagline (Aqiqah? Done with love!)"
                     className="w-full px-2.5 py-1 border rounded text-xs"
                   />
                   <textarea
