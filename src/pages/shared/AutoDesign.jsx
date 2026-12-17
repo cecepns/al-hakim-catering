@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import AsyncSelect from 'react-select/async';
+import Cropper from 'react-easy-crop';
 import { toast } from 'react-toastify';
 import { FileDown, Sparkles, Upload, CheckSquare, Square, Eye, Save } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
@@ -296,6 +297,26 @@ const renderTasyakurVariantCanvas = async ({
   return canvas.toDataURL('image/jpeg', 0.92);
 };
 
+const getCroppedImg = async (imageSrc, pixelCrop) => {
+  const image = await loadImage(imageSrc);
+  const canvas = document.createElement('canvas');
+  canvas.width = pixelCrop.width;
+  canvas.height = pixelCrop.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    pixelCrop.width,
+    pixelCrop.height
+  );
+  return canvas.toDataURL('image/jpeg', 0.92);
+};
+
 const addGrid8ToPdf = (doc, imgDataUrl) => {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -339,8 +360,13 @@ const AutoDesign = ({ role: propRole }) => {
   const [certFontScale, setCertFontScale] = useState(1);
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
-  const [eventDate, setEventDate] = useState('');
+  const [eventDate, setEventDate] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [photoDataUrl, setPhotoDataUrl] = useState('');
+  const [rawPhotoUrl, setRawPhotoUrl] = useState('');
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
   const [selected, setSelected] = useState({
     sertifikat: true,
     ucapan: false,
@@ -354,8 +380,25 @@ const AutoDesign = ({ role: propRole }) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setPhotoDataUrl(reader.result);
+    reader.onload = () => {
+      setRawPhotoUrl(reader.result);
+      setCrop({ x: 0, y: 0 });
+      setZoom(1);
+      setCropModalOpen(true);
+    };
     reader.readAsDataURL(file);
+  };
+
+  const handleApplyCrop = async () => {
+    if (!rawPhotoUrl || !croppedAreaPixels) return;
+    try {
+      const cropped = await getCroppedImg(rawPhotoUrl, croppedAreaPixels);
+      setPhotoDataUrl(cropped);
+      setCropModalOpen(false);
+      toast.success('Foto berhasil di-crop');
+    } catch {
+      toast.error('Gagal memotong foto');
+    }
   };
 
   const toggleItem = (key) => {
@@ -377,6 +420,19 @@ const AutoDesign = ({ role: propRole }) => {
     } catch {
       return [];
     }
+  };
+
+  const handleResetForm = () => {
+    setSelectedOrder(null);
+    setInvoiceData(null);
+    setChildName('');
+    setParentName('');
+    setEventDate(new Date().toLocaleDateString('en-CA'));
+    setPhotoDataUrl('');
+    setPilihKambingSendiri(false);
+    setPilihSembelihSendiri(false);
+    setPreviewImages([]);
+    toast.info('Form direset, siap untuk membuat desain baru');
   };
 
   const handleGenerate = async (mode = 'download') => {
@@ -624,11 +680,22 @@ const AutoDesign = ({ role: propRole }) => {
                 <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
               </label>
               {photoDataUrl && (
-                <img
-                  src={photoDataUrl}
-                  alt="Preview Anak"
-                  className="mt-2 w-20 h-20 object-cover rounded-full border-2 border-purple-400"
-                />
+                <div className="mt-2 flex items-center gap-3">
+                  <img
+                    src={photoDataUrl}
+                    alt="Preview Anak"
+                    className="w-20 h-20 object-cover rounded-full border-2 border-purple-400"
+                  />
+                  {rawPhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCropModalOpen(true)}
+                      className="text-xs px-3 py-1.5 bg-purple-100 text-purple-800 rounded-lg font-medium hover:bg-purple-200"
+                    >
+                      Crop Ulang
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -829,6 +896,13 @@ const AutoDesign = ({ role: propRole }) => {
                 <FileDown className="w-4 h-4" />
                 {generating ? 'Memproses PDF...' : 'Generate & Download PDF'}
               </button>
+              <button
+                type="button"
+                onClick={handleResetForm}
+                className="w-full inline-flex items-center justify-center gap-2 bg-red-50 text-red-700 border border-red-200 py-2 px-4 rounded-lg hover:bg-red-100 font-medium text-sm"
+              >
+                Hapus / Buat Baru
+              </button>
             </div>
           </div>
 
@@ -856,6 +930,55 @@ const AutoDesign = ({ role: propRole }) => {
           </div>
         </div>
       </div>
+      {/* Crop Photo Modal */}
+      {cropModalOpen && rawPhotoUrl && (
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4">
+            <h3 className="text-base font-bold text-gray-900">Crop Foto Anak</h3>
+            <div className="relative w-full h-72 bg-gray-900 rounded-lg overflow-hidden">
+              <Cropper
+                image={rawPhotoUrl}
+                crop={crop}
+                zoom={zoom}
+                aspect={22 / 26}
+                cropShape="round"
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)}
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">Zoom ({zoom.toFixed(1)}x)</label>
+              <input
+                type="range"
+                min="1"
+                max="3"
+                step="0.1"
+                value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+                className="w-full accent-purple-700"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCropModalOpen(false)}
+                className="px-4 py-2 border rounded-lg text-sm"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyCrop}
+                className="px-4 py-2 bg-purple-700 text-white rounded-lg text-sm font-semibold"
+              >
+                Simpan Hasil Crop
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hidden Invoice renderer for PDF page 1 */}
       {invoiceData && (
         <div
