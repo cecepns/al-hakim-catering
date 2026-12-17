@@ -852,12 +852,13 @@ const AutoDesign = ({ role: propRole }) => {
             position: 'fixed',
             left: '-9999px',
             top: 0,
-            width: '794px',
+            width: '896px',
+            padding: '12px',
             background: '#ffffff',
             zIndex: -1,
           }}
         >
-          <div ref={invoicePrintRef}>
+          <div ref={invoicePrintRef} style={{ background: '#ffffff', padding: '8px' }}>
             <Invoice
               order={invoiceData.order}
               items={invoiceData.items}
