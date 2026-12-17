@@ -356,8 +356,8 @@ const AutoDesign = ({ role: propRole }) => {
   const [customTasyakurDoa, setCustomTasyakurDoa] = useState(DEFAULT_TASYAKUR_DOA);
   const [customSembelihTitle, setCustomSembelihTitle] = useState('PENYEMBELIHAN KAMBING');
   const [customLabelTitle, setCustomLabelTitle] = useState('LABEL PRODUK');
-  const [nameFontScale, setNameFontScale] = useState(1);
-  const [certFontScale, setCertFontScale] = useState(1);
+  const [nameFontScale, setNameFontScale] = useState(1.2);
+  const [certFontScale, setCertFontScale] = useState(1.2);
   const [childName, setChildName] = useState('');
   const [parentName, setParentName] = useState('');
   const [eventDate, setEventDate] = useState(() => new Date().toLocaleDateString('en-CA'));
@@ -617,7 +617,15 @@ const AutoDesign = ({ role: propRole }) => {
                   setSelectedOrder(opt);
                   setInvoiceData(null);
                   if (opt?.order?.guest_event_date) {
-                    setEventDate(String(opt.order.guest_event_date).slice(0, 10));
+                    const rawDate = String(opt.order.guest_event_date);
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
+                      setEventDate(rawDate.trim());
+                    } else {
+                      const d = new Date(rawDate);
+                      if (!Number.isNaN(d.getTime())) {
+                        setEventDate(d.toLocaleDateString('en-CA'));
+                      }
+                    }
                   }
                   if (opt?.value) {
                     try {
